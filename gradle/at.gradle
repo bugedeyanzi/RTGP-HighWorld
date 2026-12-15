@@ -1,0 +1,8 @@
+// Access Transformer 接线。
+// RTG 源码访问了若干原版 private/protected 成员（见 rtg_at.cfg），
+// 这些字段在对 SRG 的 jar 里是混淆名，必须靠 AT 才能编译。
+tasks.matching { it.name in ['deobfuscateMergedJarToSrg', 'srgifyBinpatchedJar'] }.configureEach {
+    if (it.hasProperty('accessTransformerFiles')) {
+        it.accessTransformerFiles.from(files('src/main/resources/META-INF/rtg_at.cfg'))
+    }
+}

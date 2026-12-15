@@ -1,0 +1,56 @@
+name: build
+
+# 产物是 Java 8 字节码，运行时环境可以是 Cleanroom 0.6.10+ / 0.7.x + JDK 21~25。
+# Gradle 跑在 JDK 21 上（Gradle 8.10 支持的上限），编译 toolchain 用 JDK 8（foojay 自动拉）。
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 21 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - name: Fetch compile-only dependencies
+        run: |
+          mkdir -p libs
+          curl -fsSL -o libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar \
+            https://cdn.modrinth.com/data/HXF82T3G/versions/e5wgKLKS/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar
+          curl -fsSL -o libs/cavebiomesapi-1.1.6.jar \
+            https://cdn.modrinth.com/data/5PQiDrTN/versions/3ooTo5K6/cavebiomesapi-1.1.6.jar
+          echo "13c1e58ffec2a550b9698e25cda93b8d155007b0  libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar" | sha1sum -c -
+          echo "eca5842ba009650892076903c5bf49d6b2e792e3  libs/cavebiomesapi-1.1.6.jar" | sha1sum -c -
+          ls -la libs
+
+      - name: Build
+        run: gradle build --stacktrace --no-daemon
+
+      - name: Report artifact
+        if: always()
+        run: |
+          ls -la build/libs || true
+          for j in build/libs/*.jar; do
+            [ -f "$j" ] || continue
+            echo "== $j =="
+            unzip -l "$j" | tail -6
+          done
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: RTG-1.12.2-highworld
+          path: build/libs/*.jar
+          if-no-files-found: warn

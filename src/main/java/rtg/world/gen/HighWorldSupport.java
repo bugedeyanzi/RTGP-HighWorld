@@ -1,0 +1,225 @@
+package rtg.world.gen;
+
+import java.lang.reflect.Field;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+
+import net.celestiald.cavebiomes.api.ExtendedChunkAPI;
+import net.celestiald.cavebiomes.api.WorldHeightAPI;
+
+import rtg.api.world.biome.IRealisticBiome;
+
+
+/**
+ * RTGP-HighWorld —— 把 RTG 的地形延伸到原版 256 格以上。
+ *
+ * <h2>三段式</h2>
+ * <ol>
+ *   <li>{@link #scaledCopy(float[])} 把列高度按比例放大（这一步不碰缓存数组）；</li>
+ *   <li>RTG 自己的 {@code generateTerrain} / {@code replaceBiomeBlocks} 用放大后的数组，
+ *       于是 0..255 这段立刻变高；</li>
+ *   <li>{@link #fillExtended} 在区块建好之后，把 256 以上补出来。</li>
+ * </ol>
+ *
+ * <h2>为什么必须分两步</h2>
+ * {@code ChunkPrimer} 是固定的 {@code char[65536]}（16×16×256），
+ * RTG 填它的时候写不进 256 以上。所以 256 以上只能等 {@code Chunk} 建好之后，
+ * 通过 CaveBiomesAPI 的 {@link ExtendedChunkAPI} 直接写段。
+ *
+ * <h2>参数</h2>
+ * 系统属性（加在 JVM 参数里）：
+ * <ul>
+ *   <li>{@code -Drtg.highworld.anchor=63} 从哪个高度开始放大</li>
+ *   <li>{@code -Drtg.highworld.scale=2.8} 放大倍数</li>
+ * </ul>
+ */
+public final class HighWorldSupport {
+
+    /** 原版高度上限。 */
+    public static final int VANILLA_MAX_Y = 256;
+
+    private static final float ANCHOR =
+        Float.parseFloat(System.getProperty("rtg.highworld.anchor", "63"));
+    private static final float SCALE =
+        Float.parseFloat(System.getProperty("rtg.highworld.scale", "2.8"));
+
+    private HighWorldSupport() {
+    }
+
+    /** 该世界是否启用了扩展高度。 */
+    public static boolean isActive(final World world) {
+        return world != null
+            && world.provider != null
+            && WorldHeightAPI.usesExtendedHeight(world)
+            && WorldHeightAPI.getMaxY() > VANILLA_MAX_Y;
+    }
+
+    /**
+     * 装饰（树、倒木、仙人掌等）的 Y 上限。
+     *
+     * <p>这些装饰的判断是 {@code y <= maxY}，其中 {@code y} 来自
+     * {@code world.getHeight(pos).getY()}，也就是该列真实地表高度 ——
+     * 所以抬高这个上限<b>不会</b>稀释密度，只是放行高处的生成。
+     *
+     * <p>注意：{@code DecoGrass} / {@code DecoFlower} 那类用
+     * {@code rand.nextInt(maxY)} 取随机 Y 的装饰<b>不能</b>抬，
+     * 那会按比例稀释密度。它们仍然保持原值。
+     */
+    public static int decoMaxY() {
+        final int max = WorldHeightAPI.getMaxY();
+        return max > VANILLA_MAX_Y ? max - 1 : 255;
+    }
+
+    /**
+     * 返回放大后的高度副本。<b>不修改传入数组</b> ——
+     * {@code ChunkLandscape} 会被 RTG 缓存，就地改会随着缓存命中被重复放大。
+     */
+    public static float[] scaledCopy(final float[] noise) {
+        final float[] out = new float[noise.length];
+        for (int i = 0; i < noise.length; i++) {
+            final float h = noise[i];
+            out[i] = (h > ANCHOR) ? ANCHOR + (h - ANCHOR) * SCALE : h;
+        }
+        return out;
+    }
+
+    /**
+     * 把 256 以上补出来。
+     *
+     * @param chunk    已建好的区块
+     * @param noise    放大后的列高度（16×16，索引 {@code x * 16 + z}）
+     * @param biomes   每列的现实主义群系
+     * @param skyLight 该维度是否有天光
+     */
+    public static void fillExtended(final Chunk chunk, final float[] noise,
+                                    final IRealisticBiome[] biomes, final boolean skyLight,
+                                    final String logger) {
+        final int maxY = WorldHeightAPI.getMaxY();
+
+        if (!growSections(chunk, logger)) {
+            return;
+        }
+
+        final IBlockState stone = Blocks.STONE.getDefaultState();
+
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int h = (int) noise[x * 16 + z];
+                if (h <= VANILLA_MAX_Y) {
+                    continue;
+                }
+                if (h >= maxY) {
+                    h = maxY - 1;
+                }
+
+                // 上层材质：先取群系原版 top/filler，取不到就全用石头
+                IBlockState top = stone;
+                IBlockState filler = stone;
+                final IRealisticBiome realistic = biomes[x * 16 + z];
+                if (realistic != null) {
+                    final Biome biome = realistic.baseBiome();
+                    if (biome != null) {
+                        if (biome.topBlock != null) {
+                            top = biome.topBlock;
+                        }
+                        if (biome.fillerBlock != null) {
+                            filler = biome.fillerBlock;
+                        }
+                    }
+                }
+
+                try {
+                    // 255 那格原来是 RTG 画的表层（因为噪声被放大后它以为这里是山顶），
+                    // 现在它变成了山体内部，换成石头。
+                    ExtendedChunkAPI.setBlockState(chunk, x, VANILLA_MAX_Y - 1, z, stone, skyLight);
+
+                    // 256 .. h-4 全部填石头
+                    for (int y = VANILLA_MAX_Y; y <= h - 4; y++) {
+                        ExtendedChunkAPI.setBlockState(chunk, x, y, z, stone, skyLight);
+                    }
+
+                    // h-3 .. h-1 是填充层
+                    for (int y = h - 3; y < h; y++) {
+                        if (y >= VANILLA_MAX_Y) {
+                            ExtendedChunkAPI.setBlockState(chunk, x, y, z, filler, skyLight);
+                        }
+                    }
+
+                    // h 是表层
+                    ExtendedChunkAPI.setBlockState(chunk, x, h, z, top, skyLight);
+                } catch (final Throwable t) {
+                    // 单列出错不该拖垮整个区块
+                    if (logger != null) {
+                        System.err.println("[" + logger + "] 扩展高度写入失败 @ " + x + "," + z + ": " + t);
+                    }
+                }
+            }
+        }
+
+        // 高度图和天光必须重算，否则 getHeightValue 还停在 255，
+        // 装饰（树、草）会全部去找 255 那格。
+        chunk.generateSkylightMap();
+    }
+
+    /**
+     * 把 {@code storageArrays} 扩到 CaveBiomesAPI 要求的段数。
+     *
+     * <p>原版 {@code Chunk(World, ChunkPrimer, int, int)} 构造器只会建 16 段，
+     * 而 CaveBiomesAPI 的扩容注入挂在 {@code Chunk(World, int, int)} 上，
+     * RTG 走的是 primer 那条路，所以这里要自己补。
+     *
+     * <p>CaveBiomesAPI 的 {@code MixinChunk} 用 {@code @Shadow @Final @Mutable}
+     * 声明了该字段，也就是运行时已经去掉了 final，反射赋值是安全的。
+     */
+    private static boolean growSections(final Chunk chunk, final String logger) {
+        final int wanted = WorldHeightAPI.getSectionCount();
+        final ExtendedBlockStorage[] current = chunk.getBlockStorageArray();
+        if (current.length == wanted) {
+            return true;
+        }
+
+        final ExtendedBlockStorage[] grown = new ExtendedBlockStorage[wanted];
+        // 原版 16 段要落到 [0..15] - minSection 的位置
+        final int offset = -WorldHeightAPI.getMinSection();
+        final int copy = Math.min(current.length, Math.max(0, wanted - offset));
+        if (offset >= 0 && copy > 0) {
+            System.arraycopy(current, 0, grown, offset, copy);
+        }
+
+        try {
+            final Field field = findStorageArrayField(chunk.getClass());
+            if (field == null) {
+                if (logger != null) {
+                    System.err.println("[" + logger + "] 找不到 storageArrays 字段，跳过高度扩展");
+                }
+                return false;
+            }
+            field.setAccessible(true);
+            field.set(chunk, grown);
+            return true;
+        } catch (final Throwable t) {
+            if (logger != null) {
+                System.err.println("[" + logger + "] storageArrays 扩容失败: " + t);
+            }
+            return false;
+        }
+    }
+
+    /** 按类型找字段，不依赖混淆名。 */
+    private static Field findStorageArrayField(Class<?> type) {
+        while (type != null && type != Object.class) {
+            for (final Field field : type.getDeclaredFields()) {
+                if (field.getType() == ExtendedBlockStorage[].class) {
+                    return field;
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return null;
+    }
+}

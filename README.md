@@ -23,7 +23,7 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTG-1.12.2-highworld-9.1.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/9.1.0-highworld/RTG-1.12.2-highworld-9.1.0.jar)** · 2,360,838 字节 · 点一下直接下 |
+> | 下载 | **[RTG-1.12.2-highworld-9.1.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/9.1.0-highworld/RTG-1.12.2-highworld-9.1.0.jar)** · 2,360,831 字节 · 点一下直接下 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |

@@ -5,6 +5,9 @@ name: build
 # 生成的 jar 可在 Cleanroom 0.6.10+ / 0.7.x + JDK 21~25 上运行。
 on:
   push:
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
   workflow_dispatch:
 
 jobs:

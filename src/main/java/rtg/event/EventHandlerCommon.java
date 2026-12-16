@@ -192,11 +192,16 @@ public final class EventHandlerCommon
     }
     
     private static void fixLighting(Chunk chunk, int x, int z) {
-    	BlockPos start = new BlockPos(x,255,z);
-    	if (chunk.getBlockState(x, 255, z).getBlock() != Blocks.AIR) return;
+    	// HighWorld: 原版这里硬编码 255 起、且 255 是实心就直接返回。
+    	// 扩展高度下 255 多半是山体内部，整个补丁等于失效，所以改成从真实地表往下扫。
+    	int top = chunk.getHeightValue(x, z);
+    	int limit = rtg.world.gen.HighWorldSupport.buildHeight() - 1;
+    	if (top > limit) top = limit;
+    	if (top < 52) top = 52;
+    	if (chunk.getBlockState(x, top, z).getBlock() != Blocks.AIR) return;
     	boolean lastChecked = false;
-    	int lastAir = 255;
-    	for (int y = 255; y > 48; y--) {
+    	int lastAir = top;
+    	for (int y = top; y > 48; y--) {
     		IBlockState state  = chunk.getBlockState(x, y, z);
     		Block block = state.getBlock();
     		if (block == Blocks.AIR) {

@@ -42,6 +42,7 @@ import rtg.event.EventHandlerCommon;
 import rtg.world.biome.BiomeAnalyzer;
 import rtg.world.biome.realistic.vanilla.RealisticBiomeVanillaMesaPlateau;
 import rtg.world.gen.structure.WoodlandMansionRTG;
+import rtg.world.road.RoadSupport;
 
 import javax.annotation.Nullable;
 
@@ -129,6 +130,10 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
             : landscape.noise;
 
         generateTerrain(primer, highNoise);
+
+        // Roads: 把放大后的列高度存起来，路段纵断面从这里取值。
+        // 必须用这份「纯数学地形」，不能用 world.getHeight —— 后者已经被结构和装饰改过。
+        RoadSupport.cacheTerrain(cx, cz, highNoise);
 
         //get standard biome Data
         for (int i = 0; i < 256; i++) {
@@ -368,6 +373,12 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
                     (new WorldGenLakes(Blocks.LAVA)).generate(world, rand, pos.up(rand.nextInt(50) + 4));//make sure that underground lakes are sufficiently underground
                 }
             }
+        }
+
+        // Roads: 在湖泊之后、装饰之前铺路。
+        // 装饰基本都要求草/土方块，路面是砂砾/石砖，天然长不上去。
+        if (RoadSupport.isEnabled(this.world)) {
+            RoadSupport.buildChunk(this.world, this, chunkX, chunkZ);
         }
 
         if (settings.useDungeons) {

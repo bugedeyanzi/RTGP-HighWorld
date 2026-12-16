@@ -1,0 +1,155 @@
+package rtg.world.road;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import rtg.world.gen.ChunkGeneratorRTG;
+import rtg.world.gen.HighWorldSupport;
+
+
+/**
+ * 把一条路段落在某个区块里的那一部分铺成方块。
+ *
+ * <p>规矩只有一条：<b>只写本区块的 16×16。</b>
+ * 任何越界写入都会去加载邻居区块，从而触发级联世界生成。
+ */
+public final class RoadBuilder {
+
+    /** 桥面高于地形多少格时开始架桥。 */
+    private static final int BRIDGE_RAILING_RISE = 3;
+
+    /** 水面以下统一当成这个高度，于是跨海自动变成桥。 */
+    private static final int SEA_FLOOR = 62;
+
+    private RoadBuilder() {
+    }
+
+    public static void build(final World world, final ChunkGeneratorRTG generator,
+                             final RoadEdge edge, final int chunkX, final int chunkZ) {
+
+        if (!edge.intersectsChunk(chunkX, chunkZ)) {
+            return;
+        }
+
+        final float[] profile = RoadProfile.get(edge, world, generator);
+        final int samples = profile.length;
+        if (samples < 2) {
+            return;
+        }
+
+        final int half = Math.max(0, RoadConfig.width() / 2);
+        final int maxY = HighWorldSupport.buildHeight() - 1;
+
+        for (int i = 0; i < samples; i++) {
+            final double t = i / (double) (samples - 1);
+            final double[] point = edge.pointAt(t);
+            final int x = (int) Math.round(point[0]);
+            final int z = (int) Math.round(point[1]);
+
+            if ((x >> 4) != chunkX || (z >> 4) != chunkZ) {
+                continue;
+            }
+
+            int y = Math.round(profile[i]);
+            if (y < 3) {
+                y = 3;
+            }
+            if (y > maxY - 4) {
+                y = maxY - 4;
+            }
+
+            final boolean slab = i > 0 && Math.round(profile[i - 1]) != y;
+            final boolean pillar = (i & 3) == 0;
+
+            for (int dx = -half; dx <= half; dx++) {
+                for (int dz = -half; dz <= half; dz++) {
+
+                    if (dx * dx + dz * dz > half * half + half) {
+                        continue;
+                    }
+                    final int bx = x + dx;
+                    final int bz = z + dz;
+                    if ((bx >> 4) != chunkX || (bz >> 4) != chunkZ) {
+                        continue;
+                    }
+                    buildColumn(world, generator, bx, bz, y,
+                        slab && dx == 0 && dz == 0, pillar, half, dx, dz);
+                }
+            }
+        }
+    }
+
+    private static void buildColumn(final World world, final ChunkGeneratorRTG generator,
+                                    final int x, final int z, final int y,
+                                    final boolean slab, final boolean pillar,
+                                    final int half, final int dx, final int dz) {
+
+        final int maxY = HighWorldSupport.buildHeight() - 1;
+        if (y < 3 || y > maxY - 4) {
+            return;
+        }
+
+        final int ground = Math.round(RoadTerrain.heightAt(world, generator, x, z));
+        final int terrain = Math.max(ground, SEA_FLOOR);
+        final int depth = terrain - y;
+        final int rise = y - terrain;
+
+        // 太深的地方直接放弃，避免挖出「地心隧道」，路在这里断开。
+        if (depth > RoadConfig.maxTunnel()) {
+            return;
+        }
+
+        final int clearTop;
+        if (depth > RoadConfig.maxCut()) {
+            clearTop = Math.min(y + 3, maxY);   // 隧道：挖 3 格高，留出岩层顶
+        } else {
+            clearTop = Math.min(terrain, maxY); // 露天：一直清到地面
+        }
+
+        for (int yy = y + 1; yy <= clearTop; yy++) {
+            final BlockPos pos = new BlockPos(x, yy, z);
+            if (!world.isAirBlock(pos)) {
+                world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
+            }
+        }
+
+        final IBlockState surface = RoadMaterials.surface(world, x, z, y, ground);
+        final IBlockState top = slab ? Blocks.STONE_SLAB.getDefaultState() : surface;
+        world.setBlockState(new BlockPos(x, y, z), top, 2);
+
+        final IBlockState foundation = RoadMaterials.foundation(world, x, z, y, ground);
+
+        if (rise > RoadConfig.maxFill()) {
+            if (pillar) {
+                for (int yy = y - 1; yy > terrain; yy--) {
+                    final BlockPos pos = new BlockPos(x, yy, z);
+                    if (world.isAirBlock(pos)) {
+                        world.setBlockState(pos, foundation, 2);
+                    }
+                }
+            }
+        } else if (rise > 0) {
+            for (int yy = y - 1; yy > terrain; yy--) {
+                final BlockPos pos = new BlockPos(x, yy, z);
+                if (world.isAirBlock(pos)) {
+                    world.setBlockState(pos, foundation, 2);
+                }
+            }
+        } else {
+            for (int yy = y - 1; yy >= y - 2 && yy > 0; yy--) {
+                final BlockPos pos = new BlockPos(x, yy, z);
+                if (world.isAirBlock(pos)) {
+                    world.setBlockState(pos, foundation, 2);
+                }
+            }
+        }
+
+        if (rise > BRIDGE_RAILING_RISE && half >= 2
+            && (Math.abs(dx) == half || Math.abs(dz) == half)) {
+            world.setBlockState(new BlockPos(x, y + 1, z),
+                Blocks.OAK_FENCE.getDefaultState(), 2);
+        }
+    }
+}

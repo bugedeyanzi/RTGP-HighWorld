@@ -12,10 +12,20 @@ import rtg.world.gen.HighWorldSupport;
 
 
 /**
- * 原版 {@link WorldGenDoublePlant#generate} 里写死了 {@code blockpos.getY() < 254}，
- * 所以扩展高度之后双高草永远长不到 254 以上。
+ * 原版 {@link WorldGenDoublePlant#generate} 的高度条件是：
  *
- * <p>这里照抄原版逻辑，只把那道闸门换成 {@link HighWorldSupport#buildHeight()}。
+ * <pre>
+ * (!worldIn.provider.isNether() || blockpos.getY() &lt; 254)
+ * </pre>
+ *
+ * 也就是说<b>只有下界</b>限高 254，主世界不加限制，因为主世界的世界高度本来就只有 256。
+ *
+ * <p>扩展高度之后，主世界可以到 448，而原版那道「主世界不限高」的口子恰好可以复用。
+ * 这里保留 {@code isNether()} 的判断（不改变下界行为），另外补一道
+ * {@code y < buildHeight()} 的硬上限 —— 原版没有这道检查，是因为生成器输入永远不会
+ * 超过 255；扩展之后需要它来避免把方块写到世界外面去。
+ *
+ * <p>下界的行为与原版完全一致：仍然限制在 {@code y < 254}。
  */
 public class WorldGenDoublePlantRTG extends WorldGenDoublePlant {
 
@@ -42,6 +52,7 @@ public class WorldGenDoublePlantRTG extends WorldGenDoublePlant {
                 rand.nextInt(8) - rand.nextInt(8));
 
             if (world.isAirBlock(target)
+                && (!world.provider.isNether() || target.getY() < 254)
                 && target.getY() < ceiling
                 && Blocks.DOUBLE_PLANT.canPlaceBlockAt(world, target)) {
 

@@ -45,7 +45,7 @@ RTG Plus 的山已经比原版高，但**天花板还是 256**。RTG 自己的�
 
 装了这个之后：
 
-- 山峰可以到 **390** 左右（可配置，上限 448）
+- 山峰可以到 **300~380**（可配置，硬上限 447）
 - 原来 0..255 这一段的山会整体拉高，落差从约 1 倍变成约 2.4 倍
 - 树、草、花、蘑菇、南瓜这些装饰会跟着长到高处
 - 寒冷群系的山顶会有雪
@@ -179,15 +179,21 @@ world {
 ### 5. JVM 参数
 
 ```
--Drtg.highworld.anchor=63 -Drtg.highworld.scale=2.8
+-Drtg.highworld.anchor=63 -Drtg.highworld.scale=2.0
 ```
 
 | 参数 | 默认 | 含义 |
 |---|---|---|
 | `rtg.highworld.anchor` | 63 | 从哪个高度开始放大（低于它的地形不动） |
-| `rtg.highworld.scale` | 2.8 | 放大倍数 |
+| `rtg.highworld.scale` | 2.0 | 放大倍数（与 `max_world_y=448` 配套） |
 
-按默认值，RTG 原本 180 的山顶会变成 `63 + (180-63) × 2.8 ≈ 390`。想更缓就调小 `scale`，想更陡就调大。
+按默认值，RTG 原本 180 的山顶会变成 `63 + (180-63) × 2.0 = 297`；
+`mountainCap` 压缩后的极限（约 220）会变成 `63 + 157 × 2.0 ≈ 377`。
+
+**`scale` 和 `max_world_y` 必须成对调。** 放大公式是 `anchor + (h − anchor) × scale`，
+只要算出来超过 `max_world_y`，`fillExtended` 就会把它夹到 `maxY − 1`，那一整片地形会塌成同高的平台。
+当前默认值（2.0 + 448）的夹取阈值是原始高度 **255.5**，而 RTG 的峰值被压在 220 上下，永远碰不到。
+若把 `scale` 调回 2.8，阈值降到 **200.5**，超过这个高度的山顶就会被削平成 447 的台地。
 
 ## 六、已知限制
 
@@ -292,7 +298,7 @@ terrain functions have no such limit - Minecraft's storage layout is what pins i
 
 With this installed:
 
-- Peaks reach roughly **390** (configurable, ceiling 448)
+- Peaks reach roughly **300-380** (configurable, hard ceiling 447)
 - The 0..255 band is stretched, so vertical relief grows from about 1x to about 2.4x
 - Trees, grass, flowers, mushrooms and pumpkins follow the terrain upward
 - Snow appears on cold peaks
@@ -431,15 +437,23 @@ underneath bedrock while consuming section slots.
 ### 5. JVM arguments
 
 ```
--Drtg.highworld.anchor=63 -Drtg.highworld.scale=2.8
+-Drtg.highworld.anchor=63 -Drtg.highworld.scale=2.0
 ```
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `rtg.highworld.anchor` | 63 | Height above which amplification starts |
-| `rtg.highworld.scale` | 2.8 | Amplification factor |
+| `rtg.highworld.scale` | 2.0 | Amplification factor (paired with `max_world_y=448`) |
 
-With the defaults, RTG's original 180-block peaks become `63 + (180-63) x 2.8 = about 390`.
+With the defaults, RTG's original 180-block peaks become `63 + (180-63) x 2.0 = 297`;
+the post-`mountainCap` extreme (about 220) becomes `63 + 157 x 2.0 = about 377`.
+
+**`scale` and `max_world_y` must be adjusted together.** The amplification is
+`anchor + (h - anchor) x scale`; any result above `max_world_y` gets clamped to `maxY - 1` by
+`fillExtended`, flattening that whole area into a plateau of identical height.
+With the current defaults (2.0 + 448) the clamp threshold sits at an original height of **255.5**,
+while RTG's peaks are compressed to around 220, so it is never reached. Raising `scale` to 2.8
+drops the threshold to **200.5**, and every summit above that height is flattened into a 447 plateau.
 
 ## 6. Known limitations
 

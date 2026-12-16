@@ -51,7 +51,12 @@ public class DecoBoulder extends DecoBase {
 
         // TODO: [1.12] Boulders are a decoration and not a terrain feature. This should probably have a config setting, not a generator setting.
         if (rtgWorld.getGeneratorSettings().useBoulders && TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.ROCK)) {
-            for (int i = 0; i < this.strengthFactor; ++i) {
+            // NEXT_INT 分支的采样范围被 decoSampleRange 扩大，循环次数要按比例补回；
+            // GET_HEIGHT_VALUE 分支的 y 直接来自地形高度，密度本来就不受影响，补了反而会过量生成。
+            final int loops = (this.heightType == HeightType.NEXT_INT)
+                ? HighWorldSupport.decoLoops((int) Math.ceil(this.strengthFactor), this.minY, this.maxY)
+                : (int) Math.ceil(this.strengthFactor);
+            for (int i = 0; i < loops; ++i) {
 
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y;

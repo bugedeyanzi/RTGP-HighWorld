@@ -65,10 +65,12 @@
 | `growSections(Chunk, ...)` | 反射把 `storageArrays` 扩到 CaveBiomesAPI 要求的段数 |
 | `decoMaxY()` | 门槛型装饰的 Y 上限 |
 | `decoSampleRange(int)` | 采样型装饰的随机范围 |
-| `decoLoops(int, int)` | 采样范围扩大后按比例补回循环次数 |
+| `decoLoops(int, int)` / `decoLoops(int, int, int)` | 采样范围扩大后按比例补回循环次数（三参数版扣掉 `minY`） |
 | `buildHeight()` | 生成器可用的最高 Y（替代写死的 255） |
 
-参数走系统属性：`-Drtg.highworld.anchor=63`、`-Drtg.highworld.scale=2.8`。
+参数走系统属性：`-Drtg.highworld.anchor=63`、`-Drtg.highworld.scale=2.0`。
+
+**这两个默认值和 `max_world_y=448` 是配套的**，改成别的组合会导致山峰被削平，见第六节 6.1。
 
 ### 3.2 `rtg/world/gen/ChunkGeneratorRTG.java` —— 3 处接入
 
@@ -101,24 +103,36 @@ this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
 `DecoTree` / `DecoCactus` / `DecoCrop` / `DecoFallenTree` / `DecoShrub` /
 `DecoVariableFallenTree` / `DecoWorldGen`
 
-### 4.2 采样型 —— 范围 + 循环一起放大（11 个）
+### 4.2 采样型 —— 范围 + 循环一起放大（9 个）
 
-这些用 `rand.nextInt(maxY)` 取随机 Y。**只抬范围会砍半密度**（1/255 → 1/448），
-所以范围扩大后要按比例补回循环次数：
+这些用 `rand.nextInt(maxY)` 或 `getRangedRandom(minY, maxY)` 取随机 Y。
+**只抬范围会稀释密度**（1/255 → 1/448），所以范围扩大后要按比例补回循环次数：
 
 ```java
-final int loopCount = HighWorldSupport.decoLoops(原循环数, this.maxY);
 final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
+
+// 从 0 开始取样
+final int loopCount = HighWorldSupport.decoLoops(原循环数, this.maxY);
 rand.nextInt(sampleRange)
+
+// 从 minY 开始取样
+final int loopCount = HighWorldSupport.decoLoops(原循环数, this.minY, this.maxY);
+getRangedRandom(rand, this.minY, sampleRange)
 ```
 
 命中概率 ∝ `loops / range`，两者同比例放大 → 密度不变。
+循环基数用 `(int) Math.ceil(strengthFactor)`，与原版的浮点 `for (i < strengthFactor)` 等价。
 
-`DecoGrass` / `DecoDoubleGrass` / `DecoMushrooms` / `DecoPumpkin` / `DecoReed` /
-`DecoDeadBush` / `DecoFlowersRTG` / `DecoJungleCacti` / `DecoCobwebs` /
-`DecoBoulder` / `DecoSponge`
+| 类 | 取样方式 | 用的重载 |
+|---|---|---|
+| `DecoGrass` / `DecoDoubleGrass` / `DecoMushrooms` / `DecoPumpkin` / `DecoReed` / `DecoDeadBush` / `DecoJungleCacti` | `rand.nextInt(maxY)` | `decoLoops(loops, maxY)` |
+| `DecoFlowersRTG` / `DecoCobwebs` | `getRangedRandom(minY, maxY)` | `decoLoops(loops, minY, maxY)` |
 
-> `DecoBoulder` / `DecoSponge` 只放开 `y <= maxY` 门槛 —— 它们本来就用 `getHeight`。
+> **`DecoBoulder` 是特殊情况。** 默认 `heightType = GET_HEIGHT_VALUE`，`y` 来自地形高度，
+> 密度本来就不受影响；只有 `NEXT_INT` 分支才需要补循环。代码里按分支判断后才补。
+
+> **`DecoSponge` 不能套这套逻辑。** 它的 `minY=20` / `maxY=45` / `heightType=NEXT_INT`，
+> `maxY` 表示「水底往下多少格」，不是世界高度。**保持原始逻辑不动**，详见 6.2。
 
 ### 4.3 生成器内部的 Y 上限
 
@@ -127,7 +141,7 @@ rand.nextInt(sampleRange)
 | 文件 | 原来 | 改成 |
 |---|---|---|
 | `WorldGenFlowersRTG` | `pos.getY() < 255` | `HighWorldSupport.buildHeight()` |
-| `WorldGenDoublePlantRTG` | 继承 vanilla 的 `y < 254` | **重写 `generate`**，去掉上限 |
+| `WorldGenDoublePlantRTG` | 继承 vanilla 的 `(!isNether() \|\| y < 254)` | **重写 `generate`**：保留 `isNether()`（下界仍限 254），另加 `y < buildHeight()` |
 
 `DecoGrass` 原本用 vanilla `WorldGenDoublePlant`，改成用重写过的 `WorldGenDoublePlantRTG`。
 
@@ -162,3 +176,86 @@ rand.nextInt(sampleRange)
 4. 如果上游把 terrain/surface 内部类拆成顶层类（9.0.4 就是这么干的），行号会全变但结构不变。
 
 `HighWorldSupport.java` 是新增文件，一般不会冲突。
+
+---
+
+## 六、修正记录
+
+下面五条是初版实装后自查发现并修掉的。**保留记录，避免以后重新踩同样的坑。**
+
+### 6.1 `scale` 默认值与 `max_world_y` 不匹配，会削平山头
+
+初版默认 `scale = 2.8`，配合 README 推荐的 `max_world_y = 448`，违反放大公式的上界：
+
+```
+夹取阈值 = 63 + (448 − 63) / 2.8 = 200.5
+```
+
+而 `TerrainBase.mountainCap` 只是**压缩**不是封顶：
+
+```
+257 → 160 + 97×0.75 = 232.75 → 180 + 52.75×0.75 = 219.6
+```
+
+219.6 > 200.5，于是 `fillExtended` 里的 `if (h >= maxY) h = maxY - 1` 把它夹到 447，
+**山顶塌成一片同高平台**。
+
+**改法**：默认 `scale` 改为 **2.0**。阈值变成 `63 + 385/2 = 255.5`，`mountainCap` 极限 220 永远够不到。
+README / 测试手册里的示例数值同步改为 297（180 峰）与 377（220 极限）。
+
+### 6.2 `DecoSponge` 的高度语义被误用
+
+初版把 `DecoSponge` 归入「采样型」，套了 `decoSampleRange` 与 `decoMaxY`。
+但它的默认是 `minY=20`、`maxY=45`、`heightType=NEXT_INT` —— `maxY` 表示「水底往下多少格」，
+**与世界高度无关**。
+
+后果三重：
+
+| | 原 | 误改后 |
+|---|---|---|
+| 采样范围 | 20..45（25 个值） | 20..448（429 个值） |
+| 密度 | 2/25 | 2/429（降到 1/17，循环未补） |
+| 出现高度 | 只能在水下 | 最长到 447 的高山 |
+
+**改法**：两行全部还原成 `this.minY` / `this.maxY`，并移除该文件对 `HighWorldSupport` 的引用。
+
+### 6.3 `decoLoops` 的比例没扣掉 `minY`
+
+初版按 `max / originalMaxY` 算比例，但 `getRangedRandom(minY, maxY)` 的实际范围是
+`maxY − minY`。对 `DecoBoulder`（`minY=60`）误差约 0.5%。
+
+**改法**：新增 `decoLoops(loops, minY, maxY)` 重载，按
+`(max − minY) / (originalMaxY − minY)` 计算；`DecoFlowersRTG` / `DecoCobwebs` / `DecoBoulder` 改用它。
+
+### 6.4 `WorldGenDoublePlantRTG` 删掉了 `isNether()` 判断
+
+原版条件是：
+
+```java
+(!worldIn.provider.isNether() || blockpos.getY() < 254)
+```
+
+**只有下界限 254，主世界不加限制**（因为主世界高度本来就只有 256）。
+初版改成无条件的 `y < buildHeight()`，下界从 254 放宽到 256，且注释里把原版条件写错了。
+
+**改法**：恢复 `isNether()` 判断；另外补一道 `y < buildHeight()` 硬上限 ——
+原版没有这道检查是因为它的生成输入永远不会超过 255，扩展之后需要它防止写到世界外。
+
+### 6.5 循环基数用 `(int)` 截断
+
+初版用 `(int) this.strengthFactor`。原版是 `for (i = 0; i < strengthFactor; i++)` 的浮点比较：
+`strengthFactor = 0.5f` 时原版跑 1 次，截断后变 0 次。
+
+当前所有群系的 `setStrengthFactor` 取值都是整数（1/2/3/4/6/8/12/15），实际不会触发；
+但为了语义完全等价，统一改为 `(int) Math.ceil(this.strengthFactor)`。
+
+---
+
+## 七、这些修正的验证状态
+
+| 项 | 状态 |
+|---|---|
+| 编译 | 通过 GitHub Actions 构建（见 Actions 记录） |
+| 字节码 | Java 8（major 52） |
+| 静态核对 | 六个改动文件括号平衡、无残留引用 |
+| **实机行为** | **仍未验证** |

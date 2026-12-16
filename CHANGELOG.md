@@ -27,6 +27,16 @@
 - 移除 JEID 编译依赖，改用反射调用 `setIntBiomeArray`
 - `mcmod.info` / `RTGAPI` 的构建期 token 改成硬编码
 
+### 修正（构建通过后自查发现）
+
+- `scale` 默认值 2.8 → **2.0**。2.8 配合 `max_world_y=448` 会把原始高度超过 200.5 的列夹到 447，
+  山顶塌成平台；2.0 的夹取阈值是 255.5，碰不到
+- `DecoSponge` 还原为原始逻辑。它的 `maxY=45` 是「水底往下多少格」，被误当成世界高度，
+  导致密度降到 1/17 且海绵能长到山上
+- `decoLoops` 新增 `minY` 感知重载，修正 `DecoBoulder` 等约 0.5% 的密度偏差
+- `WorldGenDoublePlantRTG` 恢复 `isNether()` 判断（下界仍限 254），另加 `y < buildHeight()` 硬上限
+- 循环基数 `(int)` 改为 `(int) Math.ceil(...)`，与原版浮点循环语义一致
+
 ### 已知限制
 
 - 洞穴只在 0..255

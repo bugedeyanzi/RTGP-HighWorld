@@ -41,7 +41,7 @@ public class DecoReed extends DecoBase {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.REED)) {
 
-            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) this.strengthFactor : this.loops, this.maxY);
+            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.maxY);
             final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount; i++) {
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(sampleRange), rand.nextInt(16));

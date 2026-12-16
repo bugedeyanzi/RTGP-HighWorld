@@ -61,7 +61,7 @@ public class DecoPumpkin extends DecoBase {
                     break;
             }
 
-            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) this.strengthFactor : this.loops, this.maxY);
+            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.maxY);
             final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount; i++) {
                 if (rand.nextInt(this.chance) == 0) {

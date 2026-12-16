@@ -36,8 +36,15 @@ import rtg.api.world.biome.IRealisticBiome;
  * 系统属性（加在 JVM 参数里）：
  * <ul>
  *   <li>{@code -Drtg.highworld.anchor=63} 从哪个高度开始放大</li>
- *   <li>{@code -Drtg.highworld.scale=2.8} 放大倍数</li>
+ *   <li>{@code -Drtg.highworld.scale=2.0} 放大倍数（对应 max_world_y=448）</li>
  * </ul>
+ *
+ * <p><b>两个默认值必须成对使用。</b>放大公式是 {@code anchor + (h - anchor) * scale}，
+ * 只要某个原始高度算出来的结果超过 {@code maxY}，{@link #fillExtended} 就会把它夹到
+ * {@code maxY - 1}，于是那一整片地形塌成同一高度的平台。以 anchor=63、maxY=448 计算，
+ * 夹取阈值是 {@code 63 + (448 - 63) / 2.0 = 255.5}，而 RTG 的 {@code mountainCap}
+ * 把峰值压到 220 上下，永远不会越界。若把 scale 调回 2.8，阈值降到 200.5，
+ * 超过这个高度的山顶就会被削平成 447 的台地。
  */
 public final class HighWorldSupport {
 
@@ -47,7 +54,7 @@ public final class HighWorldSupport {
     private static final float ANCHOR =
         Float.parseFloat(System.getProperty("rtg.highworld.anchor", "63"));
     private static final float SCALE =
-        Float.parseFloat(System.getProperty("rtg.highworld.scale", "2.8"));
+        Float.parseFloat(System.getProperty("rtg.highworld.scale", "2.0"));
 
     private HighWorldSupport() {
     }
@@ -76,17 +83,34 @@ public final class HighWorldSupport {
     }
 
     /**
-     * 采样范围扩大后按比例补回循环次数。
+     * 采样范围扩大后按比例补回循环次数（从 0 开始取样的情况）。
      *
      * <p>命中概率 ∝ loops / range。range 从 255 变成 448 时，
      * loops 也要乘 448/255，否则低海拔的密度会跟着掉。
      */
     public static int decoLoops(final int loops, final int originalMaxY) {
+        return decoLoops(loops, 0, originalMaxY);
+    }
+
+    /**
+     * 同上，但把采样下界一并算进去。
+     *
+     * <p>用 {@code getRangedRandom(rand, minY, maxY)} 取样时，实际范围长度是
+     * {@code maxY - minY}，比例必须按这个长度算，否则密度会有偏差
+     * （{@code DecoBoulder} 这类 minY=60 的装饰约有 0.5% 误差）。
+     */
+    public static int decoLoops(final int loops, final int originalMinY, final int originalMaxY) {
         final int max = WorldHeightAPI.getMaxY();
-        if (max <= VANILLA_MAX_Y || originalMaxY <= 0 || loops <= 0) {
+        if (max <= VANILLA_MAX_Y || loops <= 0) {
             return loops;
         }
-        return Math.max(1, Math.round(loops * (max / (float) originalMaxY)));
+        final int oldMin = Math.max(0, originalMinY);
+        final int oldRange = originalMaxY - oldMin;
+        final int newRange = max - oldMin;
+        if (oldRange <= 0 || newRange <= 0) {
+            return loops;
+        }
+        return Math.max(1, Math.round(loops * (newRange / (float) oldRange)));
     }
 
     /** 生成器可用的最高 Y（原版是 255，这里跟着世界高度走）。 */
@@ -102,9 +126,13 @@ public final class HighWorldSupport {
      * {@code world.getHeight(pos).getY()}，也就是该列真实地表高度 ——
      * 所以抬高这个上限<b>不会</b>稀释密度，只是放行高处的生成。
      *
-     * <p>注意：{@code DecoGrass} / {@code DecoFlower} 那类用
-     * {@code rand.nextInt(maxY)} 取随机 Y 的装饰<b>不能</b>抬，
-     * 那会按比例稀释密度。它们仍然保持原值。
+     * <p>注意：用 {@code rand.nextInt(maxY)} 取随机 Y 的装饰
+     * （草、花、蘑菇……）<b>不要</b>用这个方法，那会按比例稀释密度。
+     * 它们走 {@link #decoSampleRange} + {@link #decoLoops} 这一对。
+     *
+     * <p>还有一类装饰的 {@code maxY} 根本表示别的含义，例如
+     * {@code DecoSponge} 的 {@code maxY=45} 是「水底往下多少格」，
+     * 与世界高度无关，<b>必须保持原值</b>，两个方法都不能用。
      */
     public static int decoMaxY() {
         final int max = WorldHeightAPI.getMaxY();

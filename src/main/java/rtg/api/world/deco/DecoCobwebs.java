@@ -52,7 +52,7 @@ public class DecoCobwebs extends DecoBase {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.CUSTOM)) {
             final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
-            final int loops = HighWorldSupport.decoLoops((int) this.strengthFactor, this.maxY);
+            final int loops = HighWorldSupport.decoLoops((int) Math.ceil(this.strengthFactor), this.minY, this.maxY);
             for (int i = 0; i < loops; ++i) {
                 if (rand.nextInt(this.chance) == 0) {
                     new WorldGenBlock(WEB, AIR, this.adjacentBlock, this.minAdjacents)

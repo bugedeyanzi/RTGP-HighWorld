@@ -23,7 +23,7 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTG-1.12.2-highworld-9.1.0-0.1.2.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.1.2/RTG-1.12.2-highworld-9.1.0-0.1.2.jar)** · 2,364,610 字节 · 点一下直接下，无需登录 |
+> | 下载 | **[RTG-1.12.2-highworld-9.1.0-0.1.3.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.1.3/RTG-1.12.2-highworld-9.1.0-0.1.3.jar)** · 2,364,718 字节 · 点一下直接下，无需登录 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |
@@ -175,7 +175,7 @@ modid 都是 `rtg`，不能共存。
 
 ### 3. 放 jar
 
-`RTG-1.12.2-highworld-9.1.0-0.1.2.jar` 放进 `mods`。
+`RTG-1.12.2-highworld-9.1.0-0.1.3.jar` 放进 `mods`。
 
 **不要**用带 `-dev` / `-sources` / `-javadoc` 后缀的 —— `-dev` 是没 reobf 的开发包，游戏里加载不了。
 
@@ -452,7 +452,7 @@ Same modid (`rtg`); they cannot coexist.
 
 ### 3. Drop the jar in
 
-`RTG-1.12.2-highworld-9.1.0-0.1.2.jar` goes into `mods`.
+`RTG-1.12.2-highworld-9.1.0-0.1.3.jar` goes into `mods`.
 
 Do **not** use the `-dev` / `-sources` / `-javadoc` variants - the `-dev` jar is not reobfuscated
 and will not load in game.

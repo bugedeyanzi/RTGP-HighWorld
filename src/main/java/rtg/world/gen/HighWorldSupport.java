@@ -159,10 +159,11 @@ public final class HighWorldSupport {
      * @param noise    放大后的列高度（16×16，索引 {@code x * 16 + z}）
      * @param biomes   每列的现实主义群系
      * @param skyLight 该维度是否有天光
+     * @param seed     世界种子，用于扩展段洞穴的噪声
      */
     public static void fillExtended(final Chunk chunk, final float[] noise,
                                     final IRealisticBiome[] biomes, final boolean skyLight,
-                                    final String logger) {
+                                    final long seed, final String logger) {
         final int maxY = WorldHeightAPI.getMaxY();
 
         if (!growSections(chunk, logger)) {
@@ -234,6 +235,10 @@ public final class HighWorldSupport {
                 }
             }
         }
+
+        // 扩展段的洞穴：RTG 自己的洞穴只能雕 ChunkPrimer（0..255），这一段要另起一套。
+        // 必须在 generateSkylightMap 之前挖，否则天光/高度图算的是没挖的空心山体。
+        HighWorldCaves.carve(chunk, noise, seed, skyLight, logger);
 
         // 高度图和天光必须重算，否则 getHeightValue 还停在 255，
         // 装饰（树、草）会全部去找 255 那格。

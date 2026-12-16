@@ -67,6 +67,7 @@
 | `decoSampleRange(int)` | 采样型装饰的随机范围 |
 | `decoLoops(int, int)` / `decoLoops(int, int, int)` | 采样范围扩大后按比例补回循环次数（三参数版扣掉 `minY`） |
 | `buildHeight()` | 生成器可用的最高 Y（替代写死的 255） |
+| `HighWorldCaves.carve(...)` | **新增类**。扩展段的三维噪声洞穴雕刻，见第五节 |
 
 参数走系统属性：`-Drtg.highworld.anchor=63`、`-Drtg.highworld.scale=2.0`。
 
@@ -78,7 +79,7 @@
 |---|---|
 | `generateChunk` 开头 | 用 `scaledCopy(landscape.noise)` 生成放大副本 |
 | `replaceBiomeBlocks(...)` | 第 6 个参数 `landscape.noise` → `highNoise` |
-| `chunk.generateSkylightMap()` 之后 | 追加 `fillExtended(...)` |
+| `chunk.generateSkylightMap()` 之后 | 追加 `fillExtended(...)`，传入 `this.rtgWorld.seed()` |
 
 ### 3.3 `rtg/world/WorldTypeRTG.java`
 
@@ -159,7 +160,57 @@ getRangedRandom(rand, this.minY, sampleRange)
 
 ---
 
-## 五、同步上游时的检查点
+## 五、扩展段洞穴（256 以上）
+
+### 5.1 为什么不能复用 RTG 的洞穴
+
+`MapGenCavesRTG` 继承自 `MapGenCaves`，真正干活的 `addTunnel` / `addRoom` 全部把方块写进
+`ChunkPrimer`。primer 是固定的 `char[65536]`（16×16×256），**256 以上物理上写不进去**。
+
+两个方法都是 `protected`，签名里带着 `ChunkPrimer`，也没法用子类把写入目标换成 `Chunk`。
+所以扩展段只能另起一套。
+
+### 5.2 新增 `rtg/world/gen/HighWorldCaves.java`
+
+用「两条互相独立的噪声场同时接近各自零值面」这个经典做法：
+
+```
+|noiseA(x,y,z)| < T  且  |noiseB(x,y,z)| < T   →   挖空
+```
+
+单场的一个等值面是一张起伏的曲面，两张独立曲面相交得到的就是一条蜿蜒的管状通道。
+形状和原版洞穴相近，但**不是同一套算法**，洞的走向和分支方式会有差异。
+
+| 参数（系统属性） | 默认 | 含义 |
+|---|---|---|
+| `rtg.highworld.caveWidth` | 0.07 | 洞的半径阈值，设 0 关闭扩展段洞穴 |
+| `rtg.highworld.caveScaleXZ` | 0.05 | 水平频率 |
+| `rtg.highworld.caveScaleY` | 0.10 | 垂直频率 |
+
+`caveWidth` 的取值按 OpenSimplex 的分布推算：单场落在 `|n| < T` 的概率约 0.16，
+两个独立场同时满足约 **2.6%**，接近原版洞穴的挖空比例。
+取 0.15 会到 11%，山体会被挖成蜂窝。
+
+**这个数值没有实机校准过**，只写了推算依据。
+
+### 5.3 三个实现要点
+
+| 问题 | 处理 |
+|---|---|
+| 逐方块算噪声太慢 | 先在 **2 格间隔的粗网格**上算一遍（每区块约 5000 点 × 2 个场），再对每个方块做三线性插值，比逐方块算省 60 倍以上 |
+| 会把山面挖穿、留下悬空 | 每列顶部保留 **5 层完整地表**（`SURFACE_GUARD`），洞只在地表以下 |
+| 天光和高度图会算错 | 雕刻放在 `fillExtended` 里、`generateSkylightMap()` **之前** |
+
+### 5.4 接入点
+
+| 文件 | 改动 |
+|---|---|
+| `HighWorldSupport.fillExtended` | 签名加 `long seed`；在 `generateSkylightMap()` 之前调用 `HighWorldCaves.carve(...)` |
+| `ChunkGeneratorRTG` | 调用 `fillExtended` 时传入 `this.rtgWorld.seed()` |
+
+---
+
+## 六、同步上游时的检查点
 
 上游一旦推送新代码：
 
@@ -172,6 +223,8 @@ getRangedRandom(rand, this.minY, sampleRange)
    - `rtg/api/world/gen/feature/WorldGenDoublePlantRTG.java`
    - `rtg/api/world/gen/feature/tree/rtg/SkylightTracker.java`
    - `rtg/api/world/gen/feature/tree/rtg/TreeRTGPinusMonticola.java`
+   - `rtg/world/gen/HighWorldCaves.java`（新增文件，一般不会冲突）
+   - `HighWorldSupport.fillExtended` 的签名（加过 `long seed`）
 3. **最坏情况**：上游改了 `generateTerrain(ChunkPrimer, float[])` 的签名 → 我们的接入要重写。
 4. 如果上游把 terrain/surface 内部类拆成顶层类（9.0.4 就是这么干的），行号会全变但结构不变。
 
@@ -179,7 +232,7 @@ getRangedRandom(rand, this.minY, sampleRange)
 
 ---
 
-## 六、修正记录
+## 七、修正记录
 
 下面五条是初版实装后自查发现并修掉的。**保留记录，避免以后重新踩同样的坑。**
 
@@ -251,7 +304,7 @@ README / 测试手册里的示例数值同步改为 297（180 峰）与 377（22
 
 ---
 
-## 七、这些修正的验证状态
+## 八、这些修正的验证状态
 
 | 项 | 状态 |
 |---|---|

@@ -111,6 +111,23 @@ max_world_y ∈ [256, 512]
 | `storageArrays` 只有 16 段，写不进去 | 反射扩容（按类型找字段，不依赖混淆名） |
 | `heightMap` 停在 255，树会全去 255 找地面 | 补段后重算 `generateSkylightMap()` |
 
+扩展段（256 以上）的**洞穴**走的是另一套：
+
+原版 `MapGenCaves` 的 `addTunnel` / `addRoom` 全部把方块写进 `ChunkPrimer`，够不到 256 以上，
+没法直接复用。所以 256 以上用一个独立的三维噪声雕刻器（`HighWorldCaves`）：
+两条互相独立的噪声场同时接近各自的零值面时挖空，得到的就是蜿蜒的管状通道。
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `rtg.highworld.caveWidth` | 0.07 | 洞的粗细，设 0 关闭扩展段洞穴 |
+| `rtg.highworld.caveScaleXZ` | 0.05 | 水平方向弯曲程度，越小越平缓 |
+| `rtg.highworld.caveScaleY` | 0.10 | 垂直方向弯曲程度 |
+
+⚠️ `caveWidth` 是按噪声分布推算的（0.07 约挖空 2.6%，接近原版洞穴占比），**没有实机校准**。
+太密就调小、太稀就调大，0.02 的差别就能看出来。
+
+雕刻在填石之后、重算天光之前进行，并且每列顶部保留 5 层完整地表，避免把山面挖穿。
+
 装饰分两类处理：
 
 | 类型 | 判断方式 | 处理 |
@@ -200,7 +217,7 @@ world {
 | 项 | 状态 |
 |---|---|
 | 实机测试 | **没有做过**。只知道编译通过、字节码正确 |
-| 洞穴 | 只在 0..255。洞穴生成器写 `ChunkPrimer`，扩展段目前是实心山体 |
+| 洞穴 | 扩展段用独立的三维噪声雕刻，不是 RTG 原算法，洞形相近但不同；阈值未实机校准 |
 | 结构 | 只在 0..255。矿井 / 村庄 / 要塞 / 神殿的选址与放置都基于 primer |
 | JourneyMap | 高度未适配。CaveBiomesAPI 没有它的补丁，地图高度可能不准 |
 | BetterCaves / ModernCaves | 全按 256 硬编码，扩展段不参与雕刻 |
@@ -366,6 +383,26 @@ Four details that matter:
 | `storageArrays` only has 16 sections, writes above fail | Reflectively grow the array (find the field by type, not by obfuscated name) |
 | `heightMap` stops at 255, so trees look for ground at 255 | Recompute `generateSkylightMap()` after filling |
 
+**Caves** in the extended band (above 256) use a different mechanism:
+
+Vanilla `MapGenCaves` writes through `ChunkPrimer` in `addTunnel` / `addRoom`, so it physically
+cannot reach above 255 and cannot be reused. The extended band therefore uses a separate 3D-noise
+carver (`HighWorldCaves`): a block is carved out when two independent noise fields both sit close
+to their own zero isosurface, which yields winding tube-like tunnels.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `rtg.highworld.caveWidth` | 0.07 | Tunnel radius; 0 disables extended-band caves |
+| `rtg.highworld.caveScaleXZ` | 0.05 | Horizontal frequency, lower is smoother |
+| `rtg.highworld.caveScaleY` | 0.10 | Vertical frequency |
+
+`caveWidth` was derived from the noise distribution (0.07 carves roughly 2.6% of the volume,
+close to vanilla cave density) and **has not been calibrated in-game**. Lower it if caves are too
+dense, raise it if too sparse; a 0.02 step is clearly visible.
+
+Carving runs after the stone is filled and before the skylight map is recomputed, and each column
+keeps five intact layers below its surface so the mountainside is never punctured.
+
 Decoration is handled in two different ways:
 
 | Kind | How Y is chosen | Handling |
@@ -460,7 +497,7 @@ drops the threshold to **200.5**, and every summit above that height is flattene
 | Item | Status |
 |---|---|
 | In-game testing | **Not done.** Only compilation, bytecode version and class references verified |
-| Caves | Still 0..255. Carvers write `ChunkPrimer`; the extended band is solid rock |
+| Caves | The extended band uses a separate 3D-noise carver, not RTG's own algorithm; similar look, different shape, threshold not calibrated in-game |
 | Structures | Still 0..255. Mineshafts, villages, strongholds and temples all place through the primer |
 | JourneyMap | Height not adapted. CaveBiomesAPI ships no patch for it |
 | BetterCaves / ModernCaves | Hardcoded to 256; the extended band is not carved |

@@ -206,7 +206,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         // HighWorld: 把 256 以上补出来（内部会重算一次天光与高度图）
         if (highWorld) {
             HighWorldSupport.fillExtended(chunk, highNoise, landscape.biome,
-                this.world.provider.hasSkyLight(), "RTGP-HighWorld");
+                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-HighWorld");
         }
 
         return chunk;

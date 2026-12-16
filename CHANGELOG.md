@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.2
+
+### 新增
+
+- **扩展段洞穴**：256 以上不再是实心山体
+  - 新增 `rtg/world/gen/HighWorldCaves.java`，用两条独立三维噪声的零值面相交挖出管状通道
+  - 不能复用 RTG 的 `MapGenCaves`：它的 `addTunnel` / `addRoom` 只写 `ChunkPrimer`，够不到 256
+  - 2 格粗网格采样 + 三线性插值，每区块约 5000 个噪声点
+  - 每列顶部保留 5 层完整地表，不把山面挖穿
+  - 雕刻在填石之后、`generateSkylightMap()` 之前
+  - 参数：`rtg.highworld.caveWidth`（默认 0.07）/ `caveScaleXZ` / `caveScaleY`
+
+### 变更
+
+- `HighWorldSupport.fillExtended` 签名新增 `long seed` 参数
+- `ChunkGeneratorRTG` 调用时传入 `this.rtgWorld.seed()`
+
+### 说明
+
+`caveWidth` 的默认值是按 OpenSimplex 噪声分布推算的（约挖空 2.6%），**未实机校准**。
+
+
 ## 9.1.0-highworld
 
 基于 RTG Plus 公开源码 `ce51d0573a` 改造，把地形推到 256 格以上。

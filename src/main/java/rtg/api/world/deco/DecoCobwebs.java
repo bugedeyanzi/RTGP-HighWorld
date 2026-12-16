@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.HighWorldSupport;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.ChunkPos;
@@ -49,10 +51,12 @@ public class DecoCobwebs extends DecoBase {
     public void generate(final IRealisticBiome biome, final RTGWorld rtgWorld, final Random rand, final ChunkPos chunkPos, final float river, final boolean hasVillage, ChunkInfo chunkInot) {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.CUSTOM)) {
-            for (int i = 0; i < this.strengthFactor; ++i) {
+            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
+            final int loops = HighWorldSupport.decoLoops((int) this.strengthFactor, this.maxY);
+            for (int i = 0; i < loops; ++i) {
                 if (rand.nextInt(this.chance) == 0) {
                     new WorldGenBlock(WEB, AIR, this.adjacentBlock, this.minAdjacents)
-                        .generate(rtgWorld.world(), rand, getOffsetPos(chunkPos).add(rand.nextInt(16), getRangedRandom(rand, this.minY, this.maxY), rand.nextInt(16)));
+                        .generate(rtgWorld.world(), rand, getOffsetPos(chunkPos).add(rand.nextInt(16), getRangedRandom(rand, this.minY, sampleRange), rand.nextInt(16)));
                 }
             }
         }

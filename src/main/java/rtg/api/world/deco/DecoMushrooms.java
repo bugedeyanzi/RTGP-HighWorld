@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.HighWorldSupport;
+
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -58,10 +60,11 @@ public class DecoMushrooms extends DecoBase {
                     break;
             }
 
-            final int loopCount = (this.strengthFactor > 0f) ? (int) this.strengthFactor : this.loops;
+            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) this.strengthFactor : this.loops, this.maxY);
+            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount; i++) {
                 if (rand.nextInt(this.chance) == 0) {
-                    BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(this.maxY), rand.nextInt(16));
+                    BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(sampleRange), rand.nextInt(16));
                     if (rand.nextBoolean()) {
                         new WorldGenBush(Blocks.BROWN_MUSHROOM).generate(rtgWorld.world(), rand, pos);
                     }

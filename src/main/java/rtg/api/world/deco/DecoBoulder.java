@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.HighWorldSupport;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -56,7 +58,7 @@ public class DecoBoulder extends DecoBase {
 
                 switch (this.heightType) {
                     case NEXT_INT:
-                        y = getRangedRandom(rand, this.minY, this.maxY);
+                        y = getRangedRandom(rand, this.minY, HighWorldSupport.decoSampleRange(this.maxY));
                         break;
                     case GET_HEIGHT_VALUE:
                     default:
@@ -64,7 +66,7 @@ public class DecoBoulder extends DecoBase {
                         break;
                 }
 
-                if (y >= this.minY && y <= this.maxY && rand.nextInt(this.chance) == 0) {
+                if (y >= this.minY && y <= HighWorldSupport.decoMaxY() && rand.nextInt(this.chance) == 0) {
 
                     // If we're in a village, check to make sure the boulder has extra room to grow to avoid corrupting the village.
                     if (!hasVillage || BlockUtil.checkAreaMaterials(MatchType.ALL_IGNORE_REPLACEABLE, rtgWorld.world(), pos.up(y), 2)) {

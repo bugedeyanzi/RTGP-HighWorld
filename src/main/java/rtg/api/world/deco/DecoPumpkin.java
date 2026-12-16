@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.HighWorldSupport;
+
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.gen.feature.WorldGenPumpkin;
@@ -59,10 +61,11 @@ public class DecoPumpkin extends DecoBase {
                     break;
             }
 
-            final int loopCount = (this.strengthFactor > 0f) ? (int) this.strengthFactor : this.loops;
+            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) this.strengthFactor : this.loops, this.maxY);
+            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount; i++) {
                 if (rand.nextInt(this.chance) == 0) {
-                    final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(this.maxY), rand.nextInt(16));
+                    final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(sampleRange), rand.nextInt(16));
                     new WorldGenPumpkin()
                         .generate(rtgWorld.world(), rand, pos);
                 }

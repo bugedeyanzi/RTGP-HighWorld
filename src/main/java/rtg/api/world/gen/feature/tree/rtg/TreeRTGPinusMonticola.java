@@ -1,5 +1,7 @@
 package rtg.api.world.gen.feature.tree.rtg;
 
+import rtg.world.gen.HighWorldSupport;
+
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -105,7 +107,7 @@ public class TreeRTGPinusMonticola extends TreeRTG {
                 IBlockState block1 = world.getBlockState(pos3);
 
                 boolean isSoil = block1.getBlock().canSustainPlant(block1, world, pos3, EnumFacing.UP, (IPlantable) Blocks.SAPLING);
-                if (isSoil && y < 256 - l - 1) {
+                if (isSoil && y < HighWorldSupport.buildHeight() - l - 1) {
                     block1.getBlock().onPlantGrow(block1, world, pos3.down(), pos3);
                     l3 = rand.nextInt(2);
                     i2 = 1;

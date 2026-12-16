@@ -1,5 +1,7 @@
 package rtg.api.world.gen.feature.tree.rtg;
 
+import rtg.world.gen.HighWorldSupport;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -576,7 +578,7 @@ public class SkylightTracker {
 				//scan to bottom
 				boolean looking = true; 
 				int y = lowest[localX][localZ] - 1;
-				if (y>=254) continue; // this tree didn't place any blocks there
+				if (y >= HighWorldSupport.buildHeight() - 2) continue; // this tree didn't place any blocks there
 				while (y>62) {
 					BlockPos position = new BlockPos(base.getX()-distance + localX, y,base.getZ()-distance + localZ);
 					if (world.getBlockState(position).getLightOpacity()>10) {

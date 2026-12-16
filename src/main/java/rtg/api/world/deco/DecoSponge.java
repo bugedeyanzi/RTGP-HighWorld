@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.HighWorldSupport;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockSponge;
 import net.minecraft.block.state.IBlockState;
@@ -69,7 +71,7 @@ public class DecoSponge extends DecoBase {
             int y;
             switch (this.heightType) {
                 case NEXT_INT:
-                    y = getRangedRandom(rand, this.minY, this.maxY);
+                    y = getRangedRandom(rand, this.minY, HighWorldSupport.decoSampleRange(this.maxY));
                     break;
 
                 case GET_HEIGHT_VALUE:
@@ -81,7 +83,7 @@ public class DecoSponge extends DecoBase {
                     break;
             }
 
-            if (y >= this.minY && y <= this.maxY && rand.nextInt(this.chance) == 0) {
+            if (y >= this.minY && y <= HighWorldSupport.decoMaxY() && rand.nextInt(this.chance) == 0) {
                 new WorldGenSponge(spongeBlock, 0, rand, validGroundBlocks)
                     .generate(rtgWorld.world(), rand, pos.up(y));
             }

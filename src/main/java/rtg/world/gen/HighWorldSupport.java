@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
@@ -57,6 +58,41 @@ public final class HighWorldSupport {
             && world.provider != null
             && WorldHeightAPI.usesExtendedHeight(world)
             && WorldHeightAPI.getMaxY() > VANILLA_MAX_Y;
+    }
+
+    /**
+     * 装饰的随机采样范围。
+     *
+     * <p>那些用 {@code rand.nextInt(maxY)} 取随机 Y 的装饰
+     * （草、花、蘑菇、南瓜、芦苇、仙人掌……）原本只覆盖 0..255，
+     * 有了扩展高度之后高海拔那一大段完全采样不到，山顶就秃了。
+     *
+     * <p>这里返回世界高度，配合 {@link #decoLoops} 按比例补回循环次数，
+     * 保证单位体积的生成密度不变。
+     */
+    public static int decoSampleRange(final int originalMaxY) {
+        final int max = WorldHeightAPI.getMaxY();
+        return max > VANILLA_MAX_Y ? max : originalMaxY;
+    }
+
+    /**
+     * 采样范围扩大后按比例补回循环次数。
+     *
+     * <p>命中概率 ∝ loops / range。range 从 255 变成 448 时，
+     * loops 也要乘 448/255，否则低海拔的密度会跟着掉。
+     */
+    public static int decoLoops(final int loops, final int originalMaxY) {
+        final int max = WorldHeightAPI.getMaxY();
+        if (max <= VANILLA_MAX_Y || originalMaxY <= 0 || loops <= 0) {
+            return loops;
+        }
+        return Math.max(1, Math.round(loops * (max / (float) originalMaxY)));
+    }
+
+    /** 生成器可用的最高 Y（原版是 255，这里跟着世界高度走）。 */
+    public static int buildHeight() {
+        final int max = WorldHeightAPI.getMaxY();
+        return max > VANILLA_MAX_Y ? max : VANILLA_MAX_Y;
     }
 
     /**
@@ -120,6 +156,7 @@ public final class HighWorldSupport {
                 // 上层材质：先取群系原版 top/filler，取不到就全用石头
                 IBlockState top = stone;
                 IBlockState filler = stone;
+                boolean snowy = false;
                 final IRealisticBiome realistic = biomes[x * 16 + z];
                 if (realistic != null) {
                     final Biome biome = realistic.baseBiome();
@@ -130,6 +167,9 @@ public final class HighWorldSupport {
                         if (biome.fillerBlock != null) {
                             filler = biome.fillerBlock;
                         }
+                        // 高海拔那一段没有经过原版的 calcSnowHeight（它只写 ChunkPrimer），
+                        // 这里按群系温度补雪层。
+                        snowy = biome.getTemperature(new BlockPos(chunk.x * 16 + x, h, chunk.z * 16 + z)) < 0.15f;
                     }
                 }
 
@@ -152,6 +192,12 @@ public final class HighWorldSupport {
 
                     // h 是表层
                     ExtendedChunkAPI.setBlockState(chunk, x, h, z, top, skyLight);
+
+                    // 寒冷群系补雪层
+                    if (snowy && h + 1 < maxY) {
+                        ExtendedChunkAPI.setBlockState(chunk, x, h + 1, z,
+                            Blocks.SNOW_LAYER.getDefaultState(), skyLight);
+                    }
                 } catch (final Throwable t) {
                     // 单列出错不该拖垮整个区块
                     if (logger != null) {

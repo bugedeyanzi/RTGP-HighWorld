@@ -23,7 +23,7 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTG-1.12.2-highworld-9.1.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/9.1.0-highworld/RTG-1.12.2-highworld-9.1.0.jar)** · 2,360,831 字节 · 点一下直接下 |
+> | 下载 | **[RTG-1.12.2-highworld-9.1.0-0.1.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/9.1.0-highworld/RTG-1.12.2-highworld-9.1.0-0.1.0.jar)** · 2,360,831 字节 · 点一下直接下，无需登录 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |
@@ -158,7 +158,7 @@ modid 都是 `rtg`，不能共存。
 
 ### 3. 放 jar
 
-`RTG-1.12.2-highworld-9.1.0.jar` 放进 `mods`。
+`RTG-1.12.2-highworld-9.1.0-0.1.0.jar` 放进 `mods`。
 
 **不要**用带 `-dev` / `-sources` / `-javadoc` 后缀的 —— `-dev` 是没 reobf 的开发包，游戏里加载不了。
 
@@ -204,7 +204,9 @@ world {
 
 ## 七、构建
 
-推送到仓库后 GitHub Actions 自动跑，产物在 Actions → 对应 run → Artifacts。
+推送到仓库后 GitHub Actions 自动跑，构建产物在 Actions → 对应 run → Artifacts。
+
+> 那只是构建产物的临时存放点（90 天后过期）。**正式下载请用上面的 Release 链接。**
 
 流水线配置（**这两个 JDK 都要，别只留一个**）：
 
@@ -407,7 +409,7 @@ Same modid (`rtg`); they cannot coexist.
 
 ### 3. Drop the jar in
 
-`RTG-1.12.2-highworld-9.1.0.jar` goes into `mods`.
+`RTG-1.12.2-highworld-9.1.0-0.1.0.jar` goes into `mods`.
 
 Do **not** use the `-dev` / `-sources` / `-javadoc` variants - the `-dev` jar is not reobfuscated
 and will not load in game.
@@ -454,7 +456,9 @@ With the defaults, RTG's original 180-block peaks become `63 + (180-63) x 2.8 = 
 
 ## 7. Building
 
-Pushing to the repository triggers GitHub Actions; artifacts appear under Actions -> run -> Artifacts.
+Pushing to the repository triggers GitHub Actions; build outputs appear under Actions -> run -> Artifacts.
+
+> That is only temporary storage for build outputs (expires after 90 days). **Use the Release link above for the official download.**
 
 Both JDKs are required:
 

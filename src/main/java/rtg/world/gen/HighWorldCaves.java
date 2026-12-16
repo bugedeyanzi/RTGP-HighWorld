@@ -98,7 +98,10 @@ public final class HighWorldCaves {
         // 本区块最高的地形，决定洞穴要算到多高
         int tallest = 0;
         for (int i = 0; i < 256; i++) {
-            final int h = (int) noise[i];
+            int h = (int) noise[i];
+            if (h >= maxY) {
+                h = maxY - 1;
+            }
             if (h > tallest) {
                 tallest = h;
             }
@@ -142,7 +145,13 @@ public final class HighWorldCaves {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
 
-                    final int columnTop = (int) noise[x * 16 + z];
+                    // 必须和 fillExtended 用同一个钳制后的高度，否则放大倍数调高时
+                    // columnTop 会超过 maxY，columnMax 落到 maxY-1，正好把 fillExtended
+                    // 放在 maxY-1 的表层方块挖掉，山顶出现破洞。
+                    int columnTop = (int) noise[x * 16 + z];
+                    if (columnTop >= maxY) {
+                        columnTop = maxY - 1;
+                    }
                     final int columnMax = Math.min(columnTop - SURFACE_GUARD, maxY - 1);
 
                     for (int y = yLo; y <= columnMax; y++) {

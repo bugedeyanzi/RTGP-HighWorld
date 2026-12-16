@@ -201,13 +201,14 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
             chunk.setBiomeArray(byteBiomeArray);
         }
 
-        chunk.generateSkylightMap();
-
-        // HighWorld: 把 256 以上补出来（内部会重算一次天光与高度图）
+        // HighWorld: 先把 256 以上补出来，再统一算一次天光与高度图。
+        // 顺序不能反 —— 洞穴是在 fillExtended 里挖的，天光必须在挖完之后算。
         if (highWorld) {
             HighWorldSupport.fillExtended(chunk, highNoise, landscape.biome,
                 this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-HighWorld");
         }
+
+        chunk.generateSkylightMap();
 
         return chunk;
     }

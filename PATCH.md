@@ -79,7 +79,7 @@
 |---|---|
 | `generateChunk` 开头 | 用 `scaledCopy(landscape.noise)` 生成放大副本 |
 | `replaceBiomeBlocks(...)` | 第 6 个参数 `landscape.noise` → `highNoise` |
-| `chunk.generateSkylightMap()` 之后 | 追加 `fillExtended(...)`，传入 `this.rtgWorld.seed()` |
+| `chunk.generateSkylightMap()` **之前** | 插入 `fillExtended(...)`（传入 `this.rtgWorld.seed()`）；天光改为在填充+挖洞之后统一算一次 |
 
 ### 3.3 `rtg/world/WorldTypeRTG.java`
 
@@ -199,7 +199,7 @@ getRangedRandom(rand, this.minY, sampleRange)
 |---|---|
 | 逐方块算噪声太慢 | 先在 **2 格间隔的粗网格**上算一遍（每区块约 5000 点 × 2 个场），再对每个方块做三线性插值，比逐方块算省 60 倍以上 |
 | 会把山面挖穿、留下悬空 | 每列顶部保留 **5 层完整地表**（`SURFACE_GUARD`），洞只在地表以下 |
-| 天光和高度图会算错 | 雕刻放在 `fillExtended` 里、`generateSkylightMap()` **之前** |
+| 天光和高度图会算错 | 雕刻放在 `fillExtended` 里；调用方在 `fillExtended` 之后统一调用一次 `generateSkylightMap()` |
 
 ### 5.4 接入点
 
@@ -312,3 +312,72 @@ README / 测试手册里的示例数值同步改为 297（180 峰）与 377（22
 | 字节码 | Java 8（major 52） |
 | 静态核对 | 六个改动文件括号平衡、无残留引用 |
 | **实机行为** | **仍未验证** |
+
+---
+
+## 九、0.1.2 发布后复核发现的问题（0.1.3 修正）
+
+0.1.2 发布后对全部改动做了一次逐文件复核，又找出四处：
+
+### 9.1 洞穴可能挖穿山顶（严重）
+
+`HighWorldCaves.carve` 用的是 **未经钳制** 的列高度：
+
+```java
+final int columnTop = (int) noise[x * 16 + z];          // 可能是 600
+final int columnMax = Math.min(columnTop - 5, maxY - 1); // → 447
+```
+
+而 `fillExtended` 把 h 钳到了 `maxY - 1`，并把表层方块放在 447。于是洞穴的雕刻上界正好落在表层，
+**山顶被挖出破洞**。
+
+默认 `scale = 2.0` 时列高度最大 447 < 448，不会触发；但文档明确鼓励调参，调到 2.8 就会踩到
+（`63 + (255-63) × 2.8 ≈ 600`）。
+
+**修法**：逐列与 `tallest` 都先钳到 `maxY - 1`，与 `fillExtended` 用同一个高度。
+
+### 9.2 天光图被重复计算（性能）
+
+`generateChunk` 里调用一次 `chunk.generateSkylightMap()`，`fillExtended` 结尾又调用一次。
+扩展高度下每次要算 28 段，等于每区块多跑一整遍。
+
+**修法**：`fillExtended` 内部不再调用；调用方改为「先 `fillExtended`，再 `generateSkylightMap()`」。
+顺序也顺带修正为「填充 + 挖洞 → 算天光」，语义更直白。
+
+### 9.3 枯木长不到高处
+
+`DecoDeadBush` 的采样范围已扩到 448，但外层判断还是：
+
+```java
+if (y <= this.maxY && rand.nextInt(this.chance) == 0) {
+```
+
+`this.maxY` 仍是原值 255，于是 256 以上的采样结果全被丢掉 —— 既浪费循环，又让高坡没有枯木。
+
+**修法**：改为 `HighWorldSupport.decoMaxY()`。
+
+### 9.4 花丛多生成 76%
+
+`DecoFlowersRTG` 的循环补偿被无差别应用：
+
+```java
+final int loopCount = HighWorldSupport.decoLoops(baseLoops, this.minY, this.maxY);
+```
+
+但这个装饰的 `heightType` 有三个分支，其中 `GET_HEIGHT_VALUE` 的 y 取自地形高度，**不受采样范围影响**。
+而 `RealisticBiomeBOPFlowerField` 与 `RealisticBiomeVanillaFlowerForest` 正是把它设成了这个值。
+循环被放大 448/255 ≈ 1.757 倍，这两个群系的花多出约 76%。
+
+**修法**：按 `heightType` 分支，`GET_HEIGHT_VALUE` 时不补偿（与 `DecoBoulder` 同一套处理）。
+
+### 9.5 复核过但确认没问题的
+
+| 检查项 | 结论 |
+|---|---|
+| `growSections` 的段偏移与拷贝长度 | `minY=0` 时 offset=0、copy=16；`minY=-64` 时 offset=4、copy=16，均正确 |
+| 段数组里的 null 段 | CaveBiomesAPI 的 `getOrCreateSection` 用 `== Chunk.NULL_BLOCK_STORAGE` 判断，1.12.2 里该常量就是 `null`，与原生语义一致 |
+| `DecoVariable*` 四个类的 maxY | 都继承 `DecoTree.setMaxY`，已随该类一起修正 |
+| `DecoCactus` / `DecoCrop` / `DecoTree` / `DecoWorldGen` 的 `y <= this.maxY` | 这四个是门槛型，`this.maxY` 已被 `setMaxY` 抬到 447，正确 |
+| `DecoSponge` | 已完全还原，取样与门槛都用原始 `this.maxY`，正确 |
+| `isActive` / `scaledCopy` | 边界与分支正确 |
+| `trySetIntBiomeArray` 反射 | `getMethod` 能查到 REID 混入到 `Chunk` 上的接口方法，失败回退 byte 数组 |

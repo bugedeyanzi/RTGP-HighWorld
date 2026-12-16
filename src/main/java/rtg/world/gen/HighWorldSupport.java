@@ -160,6 +160,8 @@ public final class HighWorldSupport {
      * @param biomes   每列的现实主义群系
      * @param skyLight 该维度是否有天光
      * @param seed     世界种子，用于扩展段洞穴的噪声
+     *
+     * <p>调用方必须在返回后调用一次 {@code chunk.generateSkylightMap()}。
      */
     public static void fillExtended(final Chunk chunk, final float[] noise,
                                     final IRealisticBiome[] biomes, final boolean skyLight,
@@ -240,9 +242,9 @@ public final class HighWorldSupport {
         // 必须在 generateSkylightMap 之前挖，否则天光/高度图算的是没挖的空心山体。
         HighWorldCaves.carve(chunk, noise, seed, skyLight, logger);
 
-        // 高度图和天光必须重算，否则 getHeightValue 还停在 255，
-        // 装饰（树、草）会全部去找 255 那格。
-        chunk.generateSkylightMap();
+        // 注意：这里不调 generateSkylightMap()。
+        // 调用方必须在 fillExtended 之后调用一次，否则在扩展高度下会白跑两遍天光计算
+        // （每遍 28 段，成本翻倍）。
     }
 
     /**

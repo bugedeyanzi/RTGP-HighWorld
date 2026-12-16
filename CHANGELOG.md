@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.3
+
+### 修正（0.1.2 发布后全量源码复核发现）
+
+- **洞穴可能挖穿山顶**：`HighWorldCaves.carve` 用的是未经钳制的列高度，
+  而 `fillExtended` 把 h 钳到了 `maxY-1`。当放大倍数调高、原始高度超过 `max_world_y` 时，
+  洞穴的雕刻上界会落到 `maxY-1` —— 正好是表层方块的位置，山顶出现破洞。
+  已改为先钳制再计算。
+- **天光图被重复计算**：`generateChunk` 里调用了一次，`fillExtended` 结尾又调用一次，
+  扩展高度下每区块多跑一整遍 28 段的天光计算。已合并为一次，并把顺序调整为
+  「先填充 + 挖洞，再算天光」。
+- **枯木长不到高处**：`DecoDeadBush` 的采样范围已扩到 448，但外层门槛还是 `y <= this.maxY`（255），
+  256 以上永远不生成。已改为 `decoMaxY()`。
+- **花丛多生成 76%**：`DecoFlowersRTG` 的循环补偿被无差别应用，但
+  `RealisticBiomeBOPFlowerField` 与 `RealisticBiomeVanillaFlowerForest` 把它设成了
+  `GET_HEIGHT_VALUE`（y 取自地形高度，不受采样范围影响）。已改为按 `heightType` 分支。
+
+
 ## 0.1.2
 
 ### 新增

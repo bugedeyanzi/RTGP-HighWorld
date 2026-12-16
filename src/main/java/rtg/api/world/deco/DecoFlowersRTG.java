@@ -82,7 +82,12 @@ public class DecoFlowersRTG extends DecoBase {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.FLOWERS)) {
 
-            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.minY, this.maxY);
+            // GET_HEIGHT_VALUE 分支的 y 取自地形高度，采样范围扩大不影响它，
+            // 无条件补循环会让花丛（BOP Flower Field / Vanilla Flower Forest）多生成约 76%。
+            final int baseLoops = (this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops;
+            final int loopCount = (this.heightType == HeightType.GET_HEIGHT_VALUE)
+                ? baseLoops
+                : HighWorldSupport.decoLoops(baseLoops, this.minY, this.maxY);
             final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount * 16; i++) {
                 BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));

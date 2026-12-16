@@ -1,5 +1,6 @@
 package rtg.world.road;
 
+import net.minecraft.block.BlockStone;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
@@ -37,7 +38,7 @@ public final class RoadMaterials {
             return Blocks.STONEBRICK.getDefaultState();
         }
         if (y > ALPINE_Y) {
-            return Blocks.ANDESITE.getDefaultState();
+            return Blocks.STONE.getDefaultState().withProperty(BlockStone.VARIANT, BlockStone.EnumType.ANDESITE);
         }
         if (biome.getDefaultTemperature() >= 1.5F) {
             return Blocks.RED_SANDSTONE.getDefaultState();

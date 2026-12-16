@@ -1,83 +1,521 @@
 # RTGP-HighWorld
 
-让 [RTG Plus](https://github.com/Zeno410/Realistic-Terrain-Generation-Plus) 的地形突破 Minecraft 1.12.2 的 256 格建筑高度上限。
+> [!WARNING]
+> **这个 mod 还没有在游戏里测试过。**
+> 目前只验证了三件事：能编译通过、字节码是 Java 8、类引用完整。能不能启动、地形能不能真的超过 256、
+> 装饰会不会崩、会不会卡死，全都不知道。
+> 请不要装进你正在玩的存档，除非你接受它可能完全不起作用、甚至带来新问题的风险。
+> 它还会**替换掉你现在的 RTG**（modid 都是 `rtg`），地形生成会变。
+>
+> **This mod has not been tested in-game.**
+> Only three things are verified: it compiles, the bytecode is Java 8, and the class references resolve.
+> Whether it launches, whether terrain actually exceeds 256, whether decoration crashes - none of that is known.
+> Do not install it into a save you care about unless you accept that it may do nothing at all, or make things worse.
+> It also **replaces your current RTG** (same modid `rtg`).
 
-基于 RTGP 源码改造（不是运行时 Mixin 补丁），配合 [CaveBiomesAPI](https://github.com/Vendetta1871/CaveBiomesAPI) 提供的高度扩展能力。
+把 **RTG Plus**（真实地形生成 Plus）的地形推到 Minecraft 1.12.2 原版 **256 格建筑高度上限** 之上。
+
+[中文](#chinese) · [English](#english)
 
 ---
 
-## 状态
+> ### 当前状态 / Status
+>
+> | | |
+> |---|---|
+> | 下载 | **[RTG-1.12.2-highworld-9.1.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/9.1.0-highworld/RTG-1.12.2-highworld-9.1.0.jar)** · 2,360,838 字节 · 点一下直接下 |
+> | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
+> | 实机测试 | ❌ **尚未进行** |
+> | 代码审查 | ❌ 未做 |
+> | 适用版本 | Minecraft 1.12.2 + Cleanroom 0.6.10+ / 0.7.x + Java 21~25 |
+>
+> **本 mod 由 AI 辅助开发。** 详见下方 [声明](#ai-assistance)。
+>
+> **This mod was developed with AI assistance.** See the [disclosure section](#ai-assistance-english) below.
 
-**开发中，未编译验证。**
+---
 
-已实现：地形填充到扩展高度、区块段扩容、高度图重算、树/倒木/仙人掌等装饰的高度上限放开。
+<a id="chinese"></a>
 
-## 运行环境
+# 中文
 
-| 项 | 要求 |
-|---|---|
-| Minecraft | 1.12.2 |
-| 加载器 | **Cleanroom 0.6.10+ / 0.7.x**（也兼容 Forge 14.23.5.2860） |
-| Java | **21 ~ 25**（jar 本身是 Java 8 字节码） |
-| 必需前置 | [MixinBooter](https://github.com/CleanroomMC/MixinBooter) 12.6+ |
-| 必需前置 | [CaveBiomesAPI](https://github.com/Vendetta1871/CaveBiomesAPI) 1.1.6 |
-| 可选 | Biomes O' Plenty 7.0.1.2445 |
-| **不兼容** | **Alfheim**（见下） |
+## 一、这个 mod 解决什么问题
 
-### 关于 Alfheim
+RTG Plus 的山已经比原版高，但**天花板还是 256**。RTG 自己的地形函数根本不受这个限制，是 Minecraft 的存储结构卡住的。
 
-Alfheim 是光照引擎替换。它的 `ChunkMixin` 用 `@Overwrite` 接管了
-`Chunk.getLightFor` / `setLightFor` / `getLightSubtracted` / `generateSkylightMap`，
-并且内部大量假设「Y 恒在 0..255」。CaveBiomesAPI 里有一处硬检查：
+装了这个之后：
+
+- 山峰可以到 **390** 左右（可配置，上限 448）
+- 原来 0..255 这一段的山会整体拉高，落差从约 1 倍变成约 2.4 倍
+- 树、草、花、蘑菇、南瓜这些装饰会跟着长到高处
+- 寒冷群系的山顶会有雪
+
+## 二、为什么 256 是硬的
+
+限制不在 RTG，在原版存储：
+
+| 位置 | 结构 | 后果 |
+|---|---|---|
+| `Chunk` | `ExtendedBlockStorage[] storageArrays`，构造时 `new ExtendedBlockStorage[16]` | 16 段 × 16 格 = 256 |
+| `ChunkPrimer` | `char[] data = new char[65536]` | 16×16×256，索引 `y << 8 \| z << 4 \| x` |
+| `World` | `isOutsideBuildHeight(y)` → `y < 0 \|\| y >= 256` | 建造/破坏高度判断 |
+| `AnvilChunkLoader` | NBT 里的 Sections 数组 | 存档格式 |
+| `SPacketChunkData` | section bitmask | 网络同步 |
+| `WorldLightManager` | 按段分配光照数组 | 光照 |
+
+RTG 的 `generateTerrain` 长这样：
 
 ```java
-public static boolean conflicts(int minY, int maxY, boolean alfheimInstalled) {
-    return alfheimInstalled && (minY < 0 || maxY > 256);   // 命中直接拒绝启动
+for (int y = 0; y < 256; y++) {
+    if (y > height) { /* 水或空气 */ }
+    else            { /* 石头 */ }
 }
 ```
 
-**装 Alfheim 就必须把世界高度留在 0..256，两者只能二选一。**
+这个 `256` 是被 `ChunkPrimer` 的长度逼出来的，不是选择。
 
----
+**所以「用 Mixin 把 noise 乘个系数」这种方案走不通** —— 数组本身装不下，只能让 0..255 内部的落差变大，峰顶依然停在 227 附近。
 
-## 构建
+## 三、这个 mod 怎么做
 
-### 方式一：GitHub Actions（推荐）
+后端是 **CaveBiomesAPI** —— 1.12.2 上唯一能改世界高度的现成方案。它把 `Chunk` 的段数、网络包、光照、存档一起扩到可配置范围：
 
-推送到仓库后自动触发，产物在 Actions 的 Artifacts 里。
+```
+MAX_SECTIONS = 32          → 总跨度 512 格
+min_world_y ∈ [-256, 0]
+max_world_y ∈ [256, 512]
+```
 
-流水线会用 JDK 21 跑 Gradle、用 toolchain 拉 JDK 8 编译，
-所以**不需要你在本地装 JDK 8**，也不受你本地 JDK 25 与 Gradle 版本不匹配的影响。
+**但它不碰 `ChunkPrimer`。** 所以生成器还是只能往 0..255 里写，256 以上必须由生成器自己通过 `ExtendedChunkAPI.setBlockState()` 直接写段。
 
-### 方式二：本地构建
+本项目是直接改 RTG 源码，不是运行时补丁。全部扩展逻辑集中在**一个新的文件**里：
 
-需要 JDK 17 或 21（Gradle 8.10 不支持 JDK 25 直接跑）：
+`rtg/world/gen/HighWorldSupport.java`
+
+三段式：
+
+```
+① scaledCopy(noise)        造一个放大后的高度副本（不动被缓存的原数组）
+② RTG 自己填 0..255        用放大的副本，山立刻变高
+③ fillExtended(chunk)      区块建好后，把 256..h 这一段补出来
+```
+
+**为什么必须分两步**：`ChunkPrimer` 是固定的 `char[65536]`，RTG 往里写的时候物理上到不了 256。256 以上只能等 `Chunk` 建好之后，通过 CaveBiomesAPI 直接写段。
+
+四个关键处理：
+
+| 问题 | 处理 |
+|---|---|
+| `ChunkLandscape` 被缓存，就地缩放会随缓存命中重复放大 | 用副本，原数组不动 |
+| 噪声放大后 255 那格被 RTG 当成山顶画了草 | 补段时把 255 换回石头 |
+| `storageArrays` 只有 16 段，写不进去 | 反射扩容（按类型找字段，不依赖混淆名） |
+| `heightMap` 停在 255，树会全去 255 找地面 | 补段后重算 `generateSkylightMap()` |
+
+装饰分两类处理：
+
+| 类型 | 判断方式 | 处理 |
+|---|---|---|
+| **门槛型**（树 / 仙人掌 / 农作物 / 倒木 / 灌木） | `y` 来自 `world.getHeight()`，`maxY` 只是门槛 | 直接把上限抬到 447，**不影响密度** |
+| **采样型**（草 / 花 / 蘑菇 / 南瓜 / 芦苇 / 蛛网 / 巨石 / 海绵） | `rand.nextInt(maxY)` 取随机 Y | 采样范围扩到 448，**循环次数按比例补回**，密度不变 |
+
+还有一道容易被忽略的坎：生成器内部自己也写死了上限。
+
+- `WorldGenDoublePlant`（vanilla）：`blockpos.getY() < 254`
+- `WorldGenFlowersRTG`（RTG 自己的）：`pos.getY() < 255`
+
+两处都改掉了，否则采样范围改得再对，也长不出东西。
+
+## 四、前置
+
+| 必需 | 版本 | 说明 |
+|---|---|---|
+| **CaveBiomesAPI**（洞穴群系 API） | 1.1.6 | 提供世界高度扩展与段数组扩容，不装会 `NoClassDefFoundError` |
+| **MixinBooter**（Mixin 引导器） | 12.6+ | CaveBiomesAPI 的 mixin 靠它加载 |
+
+| 可选 | 版本 |
+|---|---|
+| Biomes O' Plenty（超多生物群系） | 7.0.1.2445 |
+
+## 五、安装
+
+### 1. 删掉 Alfheim
+
+**这是硬性要求，不是建议。**
+
+Alfheim 的 `ChunkMixin` 用 `@Overwrite` 接管了 `Chunk.getLightFor` / `setLightFor` / `getLightSubtracted` / `generateSkylightMap`，内部全部按「Y 恒在 0..255」写死。CaveBiomesAPI 里有一处硬检查，命中就抛 `LoaderException` 拒绝启动：
+
+```java
+public static boolean conflicts(int minY, int maxY, boolean alfheimInstalled) {
+    return alfheimInstalled && (minY < 0 || maxY > 256);
+}
+```
+
+**装 Alfheim 就必须把高度留在 0..256，两者只能二选一。**
+
+### 2. 删掉原来的 RTG
+
+modid 都是 `rtg`，不能共存。
+
+### 3. 放 jar
+
+`RTG-1.12.2-highworld-9.1.0.jar` 放进 `mods`。
+
+**不要**用带 `-dev` / `-sources` / `-javadoc` 后缀的 —— `-dev` 是没 reobf 的开发包，游戏里加载不了。
+
+### 4. 配世界高度
+
+`config/cavebiomesapi.cfg`：
+
+```ini
+world {
+    I:min_world_y=0
+    I:max_world_y=448
+}
+```
+
+- `min_world_y` 建议保持 **0**。RTG 只填 0..255，写成 -64 会在基岩下面留一层纯空气，白占段数。
+- `0 ~ 448` = 28 段，上限 32 段，还有余量。
+
+### 5. JVM 参数
+
+```
+-Drtg.highworld.anchor=63 -Drtg.highworld.scale=2.8
+```
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `rtg.highworld.anchor` | 63 | 从哪个高度开始放大（低于它的地形不动） |
+| `rtg.highworld.scale` | 2.8 | 放大倍数 |
+
+按默认值，RTG 原本 180 的山顶会变成 `63 + (180-63) × 2.8 ≈ 390`。想更缓就调小 `scale`，想更陡就调大。
+
+## 六、已知限制
+
+| 项 | 状态 |
+|---|---|
+| 实机测试 | **没有做过**。只知道编译通过、字节码正确 |
+| 洞穴 | 只在 0..255。洞穴生成器写 `ChunkPrimer`，扩展段目前是实心山体 |
+| 结构 | 只在 0..255。矿井 / 村庄 / 要塞 / 神殿的选址与放置都基于 primer |
+| JourneyMap | 高度未适配。CaveBiomesAPI 没有它的补丁，地图高度可能不准 |
+| BetterCaves / ModernCaves | 全按 256 硬编码，扩展段不参与雕刻 |
+| 与其他替换 Chunk 光照的 mod | 未验证。理论上和 Alfheim 一样会冲突 |
+| 上游源码基线 | 公开源码只到 9.0，**不含 9.0.4 那 43 个未推送的类**，详见 [docs/upstream.md](docs/upstream.md) |
+| 地形与 9.0.4 是否完全一致 | 地形数学已逐常量比对，相同；但类组织方式不同，没法 100% 保证 |
+
+## 七、构建
+
+推送到仓库后 GitHub Actions 自动跑，产物在 Actions → 对应 run → Artifacts。
+
+流水线配置（**这两个 JDK 都要，别只留一个**）：
+
+| 环节 | 用什么 | 原因 |
+|---|---|---|
+| 跑 Gradle | **JDK 25** | RFG 2.0.6 的插件 jar 是 Java 25 字节码（major 69），低版本 JVM 直接 `Unsupported class file major version` |
+| Gradle 版本 | **9.9.4** | Gradle 8.x 不支持 JDK 25 |
+| 编译 toolchain | **JDK 8** | 1.12.2 的 mod 必须输出 Java 8 字节码，否则 Mixin 的 ASM 解析不了 |
+
+> 「跑在 JDK 25」和「编译成 Java 8」是两件事：前者是构建环境，后者是产物格式。
+
+本地构建：
 
 ```bash
 mkdir -p libs
 curl -L -o libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar \
   https://cdn.modrinth.com/data/HXF82T3G/versions/e5wgKLKS/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar
-./gradlew build
+curl -L -o libs/cavebiomesapi-1.1.6.jar \
+  https://cdn.modrinth.com/data/5PQiDrTN/versions/3ooTo5K6/cavebiomesapi-1.1.6.jar
+gradle build -Porg.gradle.java.installations.paths="$JAVA8_HOME"
 ```
 
-产物：`build/libs/RTG-1.12.2-highworld-9.1.0-highworld.jar`
+产物在 `build/libs/`，装进游戏的是**不带 `-dev` 后缀**的那个。
+
+## 八、许可证
+
+GPL-3.0，见 [LICENSE.txt](LICENSE.txt)。
+
+本项目是 [RTG Plus](https://github.com/Zeno410/Realistic-Terrain-Generation-Plus) 的 fork，基线是该仓库 `main` 分支的 `ce51d0573a`（2026-09-14）。
+
+CaveBiomesAPI 是 GPL-3.0，与本项目一致。Biomes O' Plenty 为可选编译依赖，不打包。
+
+所有相对上游的改动逐条记录在 [PATCH.md](PATCH.md)。
 
 ---
 
-## 已知限制
+<a id="ai-assistance"></a>
 
-| 限制 | 说明 |
+## 声明：本 mod 由 AI 辅助开发
+
+**本 mod 由 AI 辅助开发。**
+
+具体分工：
+
+| 环节 | 由谁完成 |
 |---|---|
-| 高坡缺草和花 | `DecoGrass` 等 11 个装饰用 `rand.nextInt(maxY)` 取随机 Y，直接抬高会砍半密度，故暂未处理。树、倒木、仙人掌、藤蔓已放开 |
-| 洞穴只在 0..255 | BetterCaves / ModernCaves 都按 256 写死，扩展层目前是实心山体 |
-| 结构只在 0..255 | 矿井、村庄、要塞的选址逻辑未改 |
-| JourneyMap 未适配 | CaveBiomesAPI 没有 JourneyMap 补丁，地图高度可能不准 |
+| 需求定义、目标取舍、是否继续的判断 | 项目作者 |
+| 反编译整合包内 202 个 jar、扫描世界高度 API 调用 | AI 助手 |
+| 分析 RTG 字节码、定位 256 的真实来源、比对五个仓库的类集合 | AI 助手 |
+| Java 代码编写、Gradle 构建脚本、CI 工作流 | AI 助手 |
+| 构建失败排查（共 2 次：JDK 版本、toolchain 插件） | AI 助手 |
+| 文档撰写 | AI 助手 |
+| 实机测试与验收 | **项目作者（尚未进行）** |
+
+需要说明的是：
+
+- 文中所有关于 RTG 内部结构与 256 来源的结论，均来自对 jar 字节码的解析与公开源码的查阅，不是推测
+- `ExtendChunkAPI` / `WorldHeightAPI` 的签名都经过实际编译验证
+- **但游戏内行为尚未验证。** 编译通过不等于功能正确
+- 代码没有经过第三方审查
+- 装饰密度的数学（`loops / range` 保持不变）是推导结果，没有实机统计佐证
+
+如果你认为 AI 辅助开发的代码不适合进入你的整合包，这是合理的判断，本项目不对此做任何辩解。
 
 ---
 
-## 上游关系
+<a id="english"></a>
 
-本项目是 [RTG Plus](https://github.com/Zeno410/Realistic-Terrain-Generation-Plus) 的 fork，
-遵循 **GPL-3.0**（见 `LICENSE.txt`）。所有改动记录在 [`PATCH.md`](PATCH.md)。
+# English
 
-上游公开发布版与 GitHub 源码不同步（发布版多 43 个类），本项目基于 **GitHub 源码**。
+> [!WARNING]
+> **This mod has not been tested in-game.** The only verified properties are that it compiles,
+> that the bytecode is Java 8, and that the class references resolve. Whether it launches,
+> whether terrain actually exceeds 256, whether decoration crashes - all unknown.
+> Do not install it into a save you care about. It also **replaces your current RTG** (same modid).
+
+> **This mod was developed with AI assistance.** Full disclosure at the [end of this section](#ai-assistance-english).
+
+## 1. What this mod does
+
+RTG Plus already produces taller mountains than vanilla, but the **ceiling is still 256**. RTG's own
+terrain functions have no such limit - Minecraft's storage layout is what pins it.
+
+With this installed:
+
+- Peaks reach roughly **390** (configurable, ceiling 448)
+- The 0..255 band is stretched, so vertical relief grows from about 1x to about 2.4x
+- Trees, grass, flowers, mushrooms and pumpkins follow the terrain upward
+- Snow appears on cold peaks
+
+## 2. Why 256 is hard
+
+| Where | Structure | Consequence |
+|---|---|---|
+| `Chunk` | `ExtendedBlockStorage[] storageArrays`, allocated as `new ExtendedBlockStorage[16]` | 16 sections x 16 = 256 |
+| `ChunkPrimer` | `char[] data = new char[65536]` | 16x16x256, index `y << 8 \| z << 4 \| x` |
+| `World` | `isOutsideBuildHeight(y)` -> `y < 0 \|\| y >= 256` | build/break checks |
+| `AnvilChunkLoader` | NBT Sections array | save format |
+| `SPacketChunkData` | section bitmask | network sync |
+| `WorldLightManager` | per-section light arrays | lighting |
+
+RTG's `generateTerrain` looks like this:
+
+```java
+for (int y = 0; y < 256; y++) {
+    if (y > height) { /* water or air */ }
+    else            { /* stone */ }
+}
+```
+
+That `256` is forced by `ChunkPrimer`'s length, not chosen.
+
+**So a Mixin that merely scales the noise array cannot work** - the array physically cannot hold
+blocks above 255. It only deepens the relief inside 0..255, and peaks still stop around 227.
+
+## 3. How this mod works
+
+The backend is **CaveBiomesAPI**, the only working world-height extension for 1.12.2. It widens
+`Chunk` section count together with the network packet, lighting and save format:
+
+```
+MAX_SECTIONS = 32          -> total span 512 blocks
+min_world_y in [-256, 0]
+max_world_y in [256, 512]
+```
+
+**But it does not touch `ChunkPrimer`.** A generator can still only write 0..255; anything above
+must be written into chunk sections directly via `ExtendedChunkAPI.setBlockState()`.
+
+This project modifies RTG's source rather than patching at runtime. All extension logic lives in
+**one new file**: `rtg/world/gen/HighWorldSupport.java`.
+
+Three stages:
+
+```
+(1) scaledCopy(noise)      build an amplified copy (the cached original is left untouched)
+(2) RTG fills 0..255       using the amplified copy, so mountains rise immediately
+(3) fillExtended(chunk)    after the chunk exists, fill 256..h
+```
+
+**Why two stages are unavoidable**: `ChunkPrimer` is a fixed `char[65536]`, so RTG cannot write
+above 255 while filling it. Anything above must wait until the `Chunk` is built, then be written
+through CaveBiomesAPI.
+
+Four details that matter:
+
+| Problem | Handling |
+|---|---|
+| `ChunkLandscape` is cached; scaling it in place amplifies again on every cache hit | Amplify a copy, leave the original alone |
+| After scaling, RTG paints a grass top at y=255 because it thinks that is the summit | Replace that block with stone when filling above |
+| `storageArrays` only has 16 sections, writes above fail | Reflectively grow the array (find the field by type, not by obfuscated name) |
+| `heightMap` stops at 255, so trees look for ground at 255 | Recompute `generateSkylightMap()` after filling |
+
+Decoration is handled in two different ways:
+
+| Kind | How Y is chosen | Handling |
+|---|---|---|
+| **Threshold** (trees, cactus, crops, fallen logs, shrubs) | `y` comes from `world.getHeight()`, `maxY` is just a gate | Raise the gate to 447 - **density is unaffected** |
+| **Sampled** (grass, flowers, mushrooms, pumpkins, reeds, cobwebs, boulders, sponge) | `rand.nextInt(maxY)` | Widen the range to 448 and **scale the loop count back up**, keeping density constant |
+
+There is also a less obvious trap: the generators themselves hardcode a ceiling.
+
+- `WorldGenDoublePlant` (vanilla): `blockpos.getY() < 254`
+- `WorldGenFlowersRTG` (RTG's own): `pos.getY() < 255`
+
+Both were raised, otherwise a correct sampling range still produces nothing up high.
+
+## 4. Requirements
+
+| Required | Version | Notes |
+|---|---|---|
+| **CaveBiomesAPI** | 1.1.6 | Provides the height extension and section-array resizing; missing it causes `NoClassDefFoundError` |
+| **MixinBooter** | 12.6+ | CaveBiomesAPI's mixins are loaded through it |
+
+| Optional | Version |
+|---|---|
+| Biomes O' Plenty | 7.0.1.2445 |
+
+## 5. Installation
+
+### 1. Remove Alfheim
+
+**This is mandatory, not a suggestion.**
+
+Alfheim's `ChunkMixin` takes over `Chunk.getLightFor` / `setLightFor` / `getLightSubtracted` /
+`generateSkylightMap` with `@Overwrite`, and everything inside assumes Y stays within 0..255.
+CaveBiomesAPI contains a hard check that throws `LoaderException` when it detects Alfheim:
+
+```java
+public static boolean conflicts(int minY, int maxY, boolean alfheimInstalled) {
+    return alfheimInstalled && (minY < 0 || maxY > 256);
+}
+```
+
+**Keeping Alfheim means the world height must stay at 0..256. Pick one.**
+
+### 2. Remove the old RTG
+
+Same modid (`rtg`); they cannot coexist.
+
+### 3. Drop the jar in
+
+`RTG-1.12.2-highworld-9.1.0.jar` goes into `mods`.
+
+Do **not** use the `-dev` / `-sources` / `-javadoc` variants - the `-dev` jar is not reobfuscated
+and will not load in game.
+
+### 4. Configure world height
+
+`config/cavebiomesapi.cfg`:
+
+```ini
+world {
+    I:min_world_y=0
+    I:max_world_y=448
+}
+```
+
+Keep `min_world_y` at **0**. RTG only fills 0..255, so a negative minimum just leaves an air pocket
+underneath bedrock while consuming section slots.
+
+### 5. JVM arguments
+
+```
+-Drtg.highworld.anchor=63 -Drtg.highworld.scale=2.8
+```
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `rtg.highworld.anchor` | 63 | Height above which amplification starts |
+| `rtg.highworld.scale` | 2.8 | Amplification factor |
+
+With the defaults, RTG's original 180-block peaks become `63 + (180-63) x 2.8 = about 390`.
+
+## 6. Known limitations
+
+| Item | Status |
+|---|---|
+| In-game testing | **Not done.** Only compilation, bytecode version and class references verified |
+| Caves | Still 0..255. Carvers write `ChunkPrimer`; the extended band is solid rock |
+| Structures | Still 0..255. Mineshafts, villages, strongholds and temples all place through the primer |
+| JourneyMap | Height not adapted. CaveBiomesAPI ships no patch for it |
+| BetterCaves / ModernCaves | Hardcoded to 256; the extended band is not carved |
+| Other Chunk-lighting replacements | Untested; likely conflicting in the same way Alfheim is |
+| Upstream baseline | Public source only reaches 9.0 and **lacks the 43 classes never pushed for 9.0.4**, see [docs/upstream.md](docs/upstream.md) |
+| Exact parity with 9.0.4 | Terrain math compared constant by constant and identical; class organisation differs, so no absolute guarantee |
+
+## 7. Building
+
+Pushing to the repository triggers GitHub Actions; artifacts appear under Actions -> run -> Artifacts.
+
+Both JDKs are required:
+
+| Stage | Uses | Why |
+|---|---|---|
+| Running Gradle | **JDK 25** | RFG 2.0.6's plugin jar is Java 25 bytecode (major 69); older JVMs fail with `Unsupported class file major version` |
+| Gradle version | **9.9.4** | Gradle 8.x cannot run on JDK 25 |
+| Compile toolchain | **JDK 8** | 1.12.2 mods must emit Java 8 bytecode or Mixin's ASM cannot parse them |
+
+Local build:
+
+```bash
+mkdir -p libs
+curl -L -o libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar \
+  https://cdn.modrinth.com/data/HXF82T3G/versions/e5wgKLKS/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar
+curl -L -o libs/cavebiomesapi-1.1.6.jar \
+  https://cdn.modrinth.com/data/5PQiDrTN/versions/3ooTo5K6/cavebiomesapi-1.1.6.jar
+gradle build -Porg.gradle.java.installations.paths="$JAVA8_HOME"
+```
+
+Output lands in `build/libs/`. Ship the jar **without** the `-dev` suffix.
+
+## 8. License
+
+GPL-3.0, see [LICENSE.txt](LICENSE.txt).
+
+This project is a fork of [RTG Plus](https://github.com/Zeno410/Realistic-Terrain-Generation-Plus),
+baselined at `ce51d0573a` (2026-09-14) on its `main` branch.
+
+CaveBiomesAPI is GPL-3.0 as well. Biomes O' Plenty is an optional compile-only dependency and is not bundled.
+
+Every deviation from upstream is recorded in [PATCH.md](PATCH.md).
+
+---
+
+<a id="ai-assistance-english"></a>
+
+## AI assistance disclosure
+
+**This mod was developed with AI assistance.**
+
+Division of work:
+
+| Stage | Done by |
+|---|---|
+| Requirements, goal trade-offs, go/no-go decisions | The project author |
+| Decompiling 202 jars from the modpack, scanning world-height API usage | AI assistant |
+| Analysing RTG bytecode, locating the real source of the 256 limit, comparing five repositories | AI assistant |
+| Java code, Gradle build scripts, CI workflow | AI assistant |
+| Build-failure debugging (two iterations: JDK version, toolchain plugin) | AI assistant |
+| Documentation | AI assistant |
+| In-game testing and acceptance | **The project author (pending)** |
+
+To be clear:
+
+- Every claim about RTG internals and the origin of the 256 limit comes from parsing jar bytecode and
+  reading public sources, not guesswork
+- Every `ExtendedChunkAPI` / `WorldHeightAPI` signature was validated by actually compiling against them
+- **In-game behaviour has not been verified.** Compiling is not the same as working
+- The code has not been reviewed by any third party
+- The decoration-density arithmetic (holding `loops / range` constant) is derived, not measured
+
+If you consider AI-assisted code unsuitable for your modpack, that is a reasonable position,
+and this project makes no argument against it.

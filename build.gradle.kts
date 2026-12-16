@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "org.teamrtg"
-version = "9.1.0-highworld"
+version = "9.1.0"
 
 base {
     archivesName.set("RTG-1.12.2-highworld")

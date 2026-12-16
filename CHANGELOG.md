@@ -1,0 +1,35 @@
+# Changelog
+
+## 9.1.0-highworld
+
+基于 RTG Plus 公开源码 `ce51d0573a` 改造，把地形推到 256 格以上。
+
+### 新增
+
+- **高度扩展核心** `HighWorldSupport`
+  - 地形高度按 `anchor` / `scale` 放大
+  - 区块建好后补 256..h 这一段
+  - 反射扩容 `Chunk.storageArrays` 到 CaveBiomesAPI 要求的段数
+  - 补段后重算天光与高度图
+- **装饰全面支持扩展高度**
+  - 门槛型（树 / 仙人掌 / 农作物 / 倒木 / 灌木）：放开 Y 上限
+  - 采样型（草 / 花 / 蘑菇 / 南瓜 / 芦苇 / 蛛网 / 巨石 / 海绵）：
+    采样范围 + 循环次数同比例放大，密度不变
+  - `WorldGenDoublePlantRTG` 重写，去掉 vanilla 的 `y < 254` 硬上限
+  - `WorldGenFlowersRTG` 的 `y < 255` 改成世界高度
+  - `SkylightTracker`、`TreeRTGPinusMonticola` 的 Y 上限
+- **高海拔雪层**：`fillExtended` 按群系温度补雪
+
+### 变更
+
+- 构建系统从 ForgeGradle 5.1 + Gradle 7.2 换成 RetroFuturaGradle 2.0.6 + Gradle 9.9.4
+- CI：JDK 25 跑 Gradle，JDK 8 做编译 toolchain
+- 移除 JEID 编译依赖，改用反射调用 `setIntBiomeArray`
+- `mcmod.info` / `RTGAPI` 的构建期 token 改成硬编码
+
+### 已知限制
+
+- 洞穴只在 0..255
+- 结构（村庄 / 矿井 / 要塞 / 神殿）只在 0..255
+- JourneyMap 高度未适配
+- 与 Alfheim 硬冲突（CaveBiomesAPI 写死拒绝启动）

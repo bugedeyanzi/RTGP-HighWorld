@@ -1,7 +1,8 @@
 name: build
 
-# 产物是 Java 8 字节码，运行时环境可以是 Cleanroom 0.6.10+ / 0.7.x + JDK 21~25。
-# Gradle 跑在 JDK 21 上（Gradle 8.10 支持的上限），编译 toolchain 用 JDK 8（foojay 自动拉）。
+# RFG 2.0.6 的插件 jar 是 Java 25 字节码（major 69），所以 Gradle 必须跑在 JDK 25 上。
+# 编译产物要求 Java 8 字节码，所以另装一个 JDK 8 作为 toolchain。
+# 生成的 jar 可在 Cleanroom 0.6.10+ / 0.7.x + JDK 21~25 上运行。
 on:
   push:
   workflow_dispatch:
@@ -13,30 +14,39 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: JDK 21 (runs Gradle)
+      - name: JDK 8 (compile toolchain)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '8'
 
-      - name: Gradle
+      - name: JDK 25 (runs Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Gradle 9.9.4
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10'
+          gradle-version: '9.9.4'
 
       - name: Fetch compile-only dependencies
         run: |
           mkdir -p libs
-          curl -fsSL -o libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar \
-            https://cdn.modrinth.com/data/HXF82T3G/versions/e5wgKLKS/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar
-          curl -fsSL -o libs/cavebiomesapi-1.1.6.jar \
-            https://cdn.modrinth.com/data/5PQiDrTN/versions/3ooTo5K6/cavebiomesapi-1.1.6.jar
+          curl -fsSL -o libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar             https://cdn.modrinth.com/data/HXF82T3G/versions/e5wgKLKS/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar
+          curl -fsSL -o libs/cavebiomesapi-1.1.6.jar             https://cdn.modrinth.com/data/5PQiDrTN/versions/3ooTo5K6/cavebiomesapi-1.1.6.jar
           echo "13c1e58ffec2a550b9698e25cda93b8d155007b0  libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar" | sha1sum -c -
           echo "eca5842ba009650892076903c5bf49d6b2e792e3  libs/cavebiomesapi-1.1.6.jar" | sha1sum -c -
-          ls -la libs
 
       - name: Build
-        run: gradle build --stacktrace --no-daemon
+        run: |
+          echo "JAVA_HOME      = $JAVA_HOME"
+          echo "JAVA_HOME_8_X64= $JAVA_HOME_8_X64"
+          gradle build --stacktrace --no-daemon \
+            -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64" \
+            -Porg.gradle.java.installations.auto-detect=false \
+            -Porg.gradle.java.installations.auto-download=false
 
       - name: Report artifact
         if: always()

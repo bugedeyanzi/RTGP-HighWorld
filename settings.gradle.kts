@@ -13,9 +13,8 @@ pluginManagement {
     }
 }
 
-plugins {
-    // 自动下载 JDK 8 toolchain（CI 用 JDK 17 跑 Gradle，这里补 8）
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.8.0"
-}
+// 注意：不使用 foojay toolchain resolver。
+// CI 里显式安装 JDK 8 并通过 -Porg.gradle.java.installations.paths 告知 Gradle，
+// 避免 Gradle 大版本与 foojay 插件版本对不上导致的配置期失败。
 
 rootProject.name = "RTGP-HighWorld"

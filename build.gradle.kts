@@ -20,15 +20,14 @@ repositories {
 
 dependencies {
     // 编译期依赖，CI 会下到 libs/（见 .github/workflows/build.yml）
-    // 若 rfg.deobf 对 FileCollection 报错，把下面几行的 rfg.deobf(...) 去掉即可。
     compileOnly(rfg.deobf(files("libs/BiomesOPlenty-1.12.2-7.0.1.2445-universal.jar")))
     compileOnly(files("libs/cavebiomesapi-1.1.6.jar"))
 }
 
 java {
+    // 产物必须是 Java 8 字节码。不指定 vendor —— JDK 8 由 CI 装好并把路径告诉 Gradle。
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(8))
-        vendor.set(JvmVendorSpec.ADOPTIUM)
     }
 }
 

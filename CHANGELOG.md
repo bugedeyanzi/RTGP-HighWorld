@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.4
+
+### 修正 · 两处与道路无关的既有缺陷
+
+- **林地府邸被埋进山体**：`WoodlandMansionRTG.Start.create` 用
+  `getLandscape(...).noise` 生成临时地形来找平地，但这是**放大前**的高度。
+  世界里真实地面是 `63 + (h-63)*2.0`，比它高几十格，府邸会整个生成在山体内部。
+  已改为在 HighWorld 生效时先 `HighWorldSupport.scaledCopy(noise)`。
+- **天光补丁在扩展高度下完全失效**：`EventHandlerCommon.fixLighting(Chunk,int,int)`
+  硬编码从 `y=255` 开始扫，而且开头 `if (getBlockState(x,255,z) != AIR) return;`
+  —— 山林区块在 255 高度基本都是实心岩层，直接命中 early return，整个函数什么都不做，
+  而且永远修不到 256 以上。已改为从 `chunk.getHeightValue(x, z)` 往下扫，
+  上界跟 `HighWorldSupport.buildHeight()` 走。
+
+# Changelog
+
 ## 0.1.3
 
 ### 修正（0.1.2 发布后全量源码复核发现）

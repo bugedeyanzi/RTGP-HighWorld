@@ -92,6 +92,10 @@ public final class WoodlandMansionRTG extends MapGenStructure {
             Rotation rotation = Rotation.values()[rand.nextInt(Rotation.values().length)];
             ChunkPrimer chunkprimer = new ChunkPrimer();
             float[] chunkNoise = chunkGenerator.getLandscape(world.getBiomeProvider(), chunkPos).noise;// use the cache call
+            // HighWorld: landscape.noise 是放大前的高度，直接拿来选址会把府邸埋进山体里。
+            if (rtg.world.gen.HighWorldSupport.isActive(world)) {
+                chunkNoise = rtg.world.gen.HighWorldSupport.scaledCopy(chunkNoise);
+            }
             chunkGenerator.generateTerrain(chunkprimer, chunkNoise);
 
             int i = 5;

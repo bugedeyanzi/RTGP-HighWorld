@@ -23,7 +23,8 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTG-1.12.2-highworld-9.1.0-0.1.3.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.1.3/RTG-1.12.2-highworld-9.1.0-0.1.3.jar)** · 2,364,718 字节 · 点一下直接下，无需登录 |
+> | 下载（稳定） | **[RTG-1.12.2-highworld-9.1.0-0.1.4.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.1.4/RTG-1.12.2-highworld-9.1.0-0.1.4.jar)** · 2,364,910 字节 · 点一下直接下，无需登录 |
+> | 下载（实验） | [RTG-1.12.2-highworld-9.1.0-0.2.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.2.0/RTG-1.12.2-highworld-9.1.0-0.2.0.jar) · 2,383,524 字节 · 带古道网络，未实机测试 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |
@@ -175,7 +176,7 @@ modid 都是 `rtg`，不能共存。
 
 ### 3. 放 jar
 
-`RTG-1.12.2-highworld-9.1.0-0.1.3.jar` 放进 `mods`。
+`RTG-1.12.2-highworld-9.1.0-0.1.4.jar` 放进 `mods`。
 
 **不要**用带 `-dev` / `-sources` / `-javadoc` 后缀的 —— `-dev` 是没 reobf 的开发包，游戏里加载不了。
 
@@ -189,6 +190,10 @@ world {
     I:max_world_y=448
 }
 ```
+
+> **CaveBiomesAPI 的默认值是 `-64 ~ 320`，不是上面写的 `0 ~ 448`。**
+> 不改这一步，超过 **319** 的山头会被 `fillExtended` 夹到 `maxY-1`，整片山顶塌成同一高度的平台；
+> 而且 y<0 那 64 格是纯空气，白占 4 个段。
 
 - `min_world_y` 建议保持 **0**。RTG 只填 0..255，写成 -64 会在基岩下面留一层纯空气，白占段数。
 - `0 ~ 448` = 28 段，上限 32 段，还有余量。
@@ -452,7 +457,7 @@ Same modid (`rtg`); they cannot coexist.
 
 ### 3. Drop the jar in
 
-`RTG-1.12.2-highworld-9.1.0-0.1.3.jar` goes into `mods`.
+`RTG-1.12.2-highworld-9.1.0-0.1.4.jar` goes into `mods`.
 
 Do **not** use the `-dev` / `-sources` / `-javadoc` variants - the `-dev` jar is not reobfuscated
 and will not load in game.
@@ -467,6 +472,11 @@ world {
     I:max_world_y=448
 }
 ```
+
+> **CaveBiomesAPI defaults to `-64 .. 320`, not the `0 .. 448` shown above.**
+> Skip this step and every peak above **319** is clamped to `maxY - 1` by `fillExtended`,
+> flattening whole mountain tops into one plateau - and the 64 blocks below y=0 are pure air,
+> wasting four section slots.
 
 Keep `min_world_y` at **0**. RTG only fills 0..255, so a negative minimum just leaves an air pocket
 underneath bedrock while consuming section slots.

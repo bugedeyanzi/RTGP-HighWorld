@@ -108,7 +108,7 @@ public class DecoVariableTaigaTree extends DecoTree {
             		throw new RuntimeException();
             	}
                 int y = rtgWorld.world().getHeight(pos).getY();
-                if (y <= HighWorldSupport.scaleY(this.maxY) && y >= this.minY && isValidTreeCondition(noise, rand)) {
+                if (y <= HighWorldSupport.scaleY(this.maxY) && y >= HighWorldSupport.scaleY(this.minY) && isValidTreeCondition(noise, rand)) {
 
                     // If we're in a village, check to make sure the tree has extra room to grow to avoid corrupting the village.
                 	

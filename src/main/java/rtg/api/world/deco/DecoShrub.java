@@ -98,7 +98,7 @@ public class DecoShrub extends DecoBase {
             for (int i = 0; i < loopCount; i++) {
 
                 final BlockPos pos = rtgWorld.world().getHeight(getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16)));
-                if (pos.getY() >= this.minY && pos.getY() <= HighWorldSupport.scaleY(this.maxY)) {
+                if (pos.getY() >= HighWorldSupport.scaleY(this.minY) && pos.getY() <= HighWorldSupport.scaleY(this.maxY)) {
 
                     if (this.notEqualsZeroChance > 1) {
                         if (rand.nextInt(this.notEqualsZeroChance) != 0) {

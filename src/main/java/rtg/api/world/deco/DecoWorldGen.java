@@ -61,7 +61,7 @@ public class DecoWorldGen extends DecoBase {
             final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
             int y = rtgWorld.world().getHeight(pos).getY();
 
-            if (y >= this.minY && y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
+            if (y >= HighWorldSupport.scaleY(this.minY) && y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
             	Block block1 = rtgWorld.world().getBlockState(pos.up(y).down()).getBlock();
             	if (block1.equals(Blocks.LEAVES)) y--;
             	block1 = rtgWorld.world().getBlockState(pos.up(y).down()).getBlock();

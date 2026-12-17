@@ -71,7 +71,7 @@ public class DecoBoulder extends DecoBase {
                         break;
                 }
 
-                if (y >= this.minY && y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
+                if (y >= HighWorldSupport.scaleY(this.minY) && y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
 
                     // If we're in a village, check to make sure the boulder has extra room to grow to avoid corrupting the village.
                     if (!hasVillage || BlockUtil.checkAreaMaterials(MatchType.ALL_IGNORE_REPLACEABLE, rtgWorld.world(), pos.up(y), 2)) {

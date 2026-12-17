@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.3
+
+### 修正 · 第二轮全量复查
+
+- **装饰的下界 minY 也没换算**：上一轮把 maxY 改成 scaleY 了，但比较式另一头
+  `y >= this.minY` 还是原值。`RealisticBiomeVanillaMesaPlateauF` 的树设了 minY=74、
+  `RealisticBiomeVanillaSavannaPlateau` 的巨石设了 minY=110，这些阈值在 448 世界里的
+  等价高度分别是 85 和 157。已改为 `HighWorldSupport.scaleY(this.minY)`。
+  受影响：DecoTree 及四个 DecoVariable 子类、DecoCrop、DecoShrub、DecoWorldGen、DecoBoulder。
+  默认值（1 / 60 / 63）本来就 <= anchor(63)，换算后不变。
+- **云层卡在山腰**：`WorldTypeRTG.getCloudHeight()` 写死 256，山体最高能到 377，
+  云会从山顶穿过去。改为 `max(256, buildHeight() - 64)`：448 世界是 384，原版高度仍是 256。
+
 ## 0.2.2
 
 ### 修正 · 扩展高度没接完的几处硬编码

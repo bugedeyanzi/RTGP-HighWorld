@@ -16,6 +16,7 @@ import rtg.api.util.Logger;
 import rtg.api.world.RTGWorld;
 import rtg.world.biome.BiomeProviderRTG;
 import rtg.world.gen.ChunkGeneratorRTG;
+import rtg.world.gen.HighWorldSupport;
 
 
 /**
@@ -79,7 +80,8 @@ public final class WorldTypeRTG extends WorldType implements IExtendedHeightWorl
 
     @Override
     public float getCloudHeight() {
-        return 256F;
+        // 扩展高度下 256 会卡在山腰里，跟着世界高度往上抬；原版高度时仍是 256。
+        return Math.max(256F, HighWorldSupport.buildHeight() - 64F);
     }
 
     @Override

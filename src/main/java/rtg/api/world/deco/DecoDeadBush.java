@@ -48,7 +48,7 @@ public class DecoDeadBush extends DecoBase {
             for (int i = 0; i < loopCount; i++) {
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y = rand.nextInt(sampleRange);
-                if (y <= HighWorldSupport.decoMaxY() && rand.nextInt(this.chance) == 0) {
+                if (y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
                     new WorldGenDeadBush().generate(rtgWorld.world(), rand, pos.up(y));
                 }
             }

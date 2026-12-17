@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.HighWorldSupport;
+
 import java.util.Random;
 import java.util.function.Function;
 
@@ -163,7 +165,7 @@ abstract public class DecoVariableTree extends DecoTree {
             while (treesRemaining.notDone()) {
                 final BlockPos pos = offsetPos.add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y = rtgWorld.world().getHeight(pos).getY();
-                if (y <= this.maxY && y >= this.minY && isValidTreeCondition(noise, rand)) {
+                if (y <= HighWorldSupport.scaleY(this.maxY) && y >= this.minY && isValidTreeCondition(noise, rand)) {
 
                     // If we're in a village, check to make sure the tree has extra room to grow to avoid corrupting the village.
                     if (hasVillage) {

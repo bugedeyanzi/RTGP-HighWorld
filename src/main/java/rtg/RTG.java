@@ -22,7 +22,7 @@ import java.nio.file.Paths;
         modid = RTG.MOD_ID,
         name = "RTG Unofficial",
         version = RTG.VERSION,
-        dependencies = "required-after:forge@[14.23.5.2847,);after:biomesoplenty@[7.0.1.2441,);after:traverse@[1.6.0,2.0.0)",
+        dependencies = "required-after:forge@[14.23.5.2847,);required-after:cavebiomesapi;after:biomesoplenty@[7.0.1.2441,);after:traverse@[1.6.0,2.0.0)",
         guiFactory = RTGGuiConfigFactory.LOCATION,
         acceptableRemoteVersions = "*"
 )

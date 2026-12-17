@@ -78,8 +78,35 @@ public final class HighWorldSupport {
      * 保证单位体积的生成密度不变。
      */
     public static int decoSampleRange(final int originalMaxY) {
+
         final int max = WorldHeightAPI.getMaxY();
-        return max > VANILLA_MAX_Y ? max : originalMaxY;
+        return max > VANILLA_MAX_Y ? scaleY(originalMaxY) : originalMaxY;
+    }
+
+    /**
+     * 把「原版世界坐标里的 Y 阈值」换算到扩展世界。
+     *
+     * <p>和地形放大用同一个公式 {@code anchor + (y - anchor) * scale}，
+     * 再夹到世界高度以内。低于 anchor 的值原样返回。
+     *
+     * <p>装饰的 {@code maxY} 写的是原版尺度下的高度上限（255 = 不设限，90 = 只长到 90），
+     * 直接拿去和放大后的世界坐标比较会全部失效，必须先经过这里。
+     */
+    public static int scaleY(final int y) {
+
+        final int max = WorldHeightAPI.getMaxY();
+        if (max <= VANILLA_MAX_Y) {
+            return y; // 原版高度，不需要换算
+        }
+        if (y <= ANCHOR) {
+            return y;
+        }
+        final int scaled = Math.round(ANCHOR + (y - ANCHOR) * SCALE);
+        final int limit = max - 1;
+        if (scaled > limit) {
+            return limit;
+        }
+        return Math.max(0, scaled);
     }
 
     /**
@@ -106,7 +133,7 @@ public final class HighWorldSupport {
         }
         final int oldMin = Math.max(0, originalMinY);
         final int oldRange = originalMaxY - oldMin;
-        final int newRange = max - oldMin;
+        final int newRange = scaleY(originalMaxY) - scaleY(oldMin);
         if (oldRange <= 0 || newRange <= 0) {
             return loops;
         }
@@ -177,7 +204,7 @@ public final class HighWorldSupport {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int h = (int) noise[x * 16 + z];
-                if (h <= VANILLA_MAX_Y) {
+                if (h < VANILLA_MAX_Y) {
                     continue;
                 }
                 if (h >= maxY) {

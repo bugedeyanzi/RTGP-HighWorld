@@ -72,7 +72,7 @@ public class TreeRTGPinusMonticola extends TreeRTG {
         int k1 = 2 + rand.nextInt(2);
         boolean flag = true;
 
-        if (y >= 1 && y + l + 1 <= 256) {
+        if (y >= 1 && y + l + 1 <= HighWorldSupport.buildHeight()) {
             int i2;
             int l3;
 
@@ -88,7 +88,7 @@ public class TreeRTGPinusMonticola extends TreeRTG {
 
                 for (i2 = x - l3; i2 <= x + l3 && flag; ++i2) {
                     for (int j2 = z - l3; j2 <= z + l3 && flag; ++j2) {
-                        if (l1 >= 0 && l1 < 256) {
+                        if (l1 >= 0 && l1 < HighWorldSupport.buildHeight()) {
                             BlockPos pos2 = new BlockPos(new BlockPos(i2, l1, j2));
                             flag = this.isReplaceable(world, pos2);
                         }

@@ -133,7 +133,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
 
         // Roads: 把放大后的列高度存起来，路段纵断面从这里取值。
         // 必须用这份「纯数学地形」，不能用 world.getHeight —— 后者已经被结构和装饰改过。
-        RoadSupport.cacheTerrain(cx, cz, highNoise);
+        RoadSupport.cacheTerrain(this.rtgWorld.seed(), cx, cz, highNoise);
 
         //get standard biome Data
         for (int i = 0; i < 256; i++) {

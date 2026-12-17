@@ -34,8 +34,9 @@ public final class RoadSupport {
     }
 
     /** 区块刚生成完时把放大后的高度列存起来，供后面的路段计算用。 */
-    public static void cacheTerrain(final int chunkX, final int chunkZ, final float[] noise) {
-        RoadTerrain.cache(chunkX, chunkZ, noise);
+    public static void cacheTerrain(final long seed, final int chunkX, final int chunkZ,
+                                    final float[] noise) {
+        RoadTerrain.cache(seed, chunkX, chunkZ, noise);
     }
 
     public static void buildChunk(final World world, final ChunkGeneratorRTG generator,

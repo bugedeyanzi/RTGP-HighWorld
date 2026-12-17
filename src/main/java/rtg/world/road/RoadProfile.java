@@ -49,10 +49,12 @@ public final class RoadProfile {
     public static synchronized float[] get(final RoadEdge edge, final World world,
                                            final ChunkGeneratorRTG generator) {
 
-        float[] profile = CACHE.get(edge.key);
+        // 键里带上世界种子：edge.key 只由节点 id 决定，不同种子的同一对节点会撞车。
+        final long key = edge.key ^ (world.getSeed() * 0xC2B2AE3D27D4EB4FL);
+        float[] profile = CACHE.get(key);
         if (profile == null) {
             profile = compute(edge, world, generator);
-            CACHE.put(edge.key, profile);
+            CACHE.put(key, profile);
         }
         return profile;
     }

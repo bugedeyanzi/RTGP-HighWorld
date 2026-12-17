@@ -65,7 +65,7 @@ public class DecoVariableFallenTree extends DecoBase {
                 BlockPos pos = offsetpos.add(rand.nextInt(16), 0, rand.nextInt(16));
                 pos = pos.up(rtgWorld.world().getHeight(pos).getY());
 
-                if (pos.getY() <= this.maxY) {
+                if (pos.getY() <= HighWorldSupport.scaleY(this.maxY)) {
 
                     // If we're in a village, check to make sure the log has extra room to grow to avoid corrupting the village.
                     if (hasVillage) {
@@ -112,7 +112,7 @@ public class DecoVariableFallenTree extends DecoBase {
 
     public DecoVariableFallenTree setMaxY(int maxY) {
 
-        this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
+        this.maxY = maxY;
         return this;
     }
 

@@ -41,14 +41,16 @@ public final class RoadTerrain {
     private RoadTerrain() {
     }
 
-    private static long key(final int chunkX, final int chunkZ) {
-        return ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
+    private static long key(final long seed, final int chunkX, final int chunkZ) {
+        // 必须带上种子：CACHE 是静态的，单人存档来回切换时同一组区块坐标会撞车。
+        return ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL) ^ (seed * 0x9E3779B97F4A7C15L);
     }
 
     /** 由 {@code generateChunk} 调用，把已经算好的放大后的高度列存进来。 */
-    public static synchronized void cache(final int chunkX, final int chunkZ, final float[] noise) {
+    public static synchronized void cache(final long seed, final int chunkX, final int chunkZ,
+                                          final float[] noise) {
         if (noise != null && noise.length >= 256) {
-            CACHE.put(key(chunkX, chunkZ), noise);
+            CACHE.put(key(seed, chunkX, chunkZ), noise);
         }
     }
 
@@ -58,7 +60,7 @@ public final class RoadTerrain {
 
         final int chunkX = x >> 4;
         final int chunkZ = z >> 4;
-        final long k = key(chunkX, chunkZ);
+        final long k = key(world.getSeed(), chunkX, chunkZ);
 
         float[] column = CACHE.get(k);
         if (column == null) {

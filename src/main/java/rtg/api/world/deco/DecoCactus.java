@@ -54,7 +54,7 @@ public class DecoCactus extends DecoBase {
 
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
                 final int y = rtgWorld.world().getHeight(pos).getY();
-                if (y <= this.maxY && rand.nextInt(this.chance) == 0) {
+                if (y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
                     new WorldGenCacti(this.sandOnly, 0, this.soilBlock)
                         .generate(rtgWorld.world(), rand, pos.up(y));
                 }
@@ -102,7 +102,7 @@ public class DecoCactus extends DecoBase {
 
     public DecoCactus setMaxY(int maxY) {
 
-        this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
+        this.maxY = maxY;
         return this;
     }
 

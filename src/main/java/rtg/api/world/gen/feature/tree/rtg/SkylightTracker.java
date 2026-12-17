@@ -47,7 +47,7 @@ public class SkylightTracker {
 			for (int z = 0; z < width; z++) {
 				lightDirection [x][z] = OrthogonalDirection.CENTER;
 				backTrack [x][z] = OrthogonalDirection.CENTER;
-				lowest [x][z] = 255;
+				lowest [x][z] = HighWorldSupport.buildHeight() - 1;
 			}
 		}
 		setLighting(world);

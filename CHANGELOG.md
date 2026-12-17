@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.2
+
+### 修正 · 扩展高度没接完的几处硬编码
+
+- **树线被抹掉了**：`DecoTree` / `DecoCactus` / `DecoCrop` / `DecoFallenTree` / `DecoShrub` /
+  `DecoVariableFallenTree` / `DecoWorldGen` 的 `setMaxY` 之前写的是
+  `Math.max(maxY, decoMaxY())`，把群系刻意设的小上限（灌木 90、倒木 80、巨石 80……）
+  一律抬到了 447，高山上该没有的灌木/倒木/蘑菇全冒出来了。
+  改为保存原值，比较时用 `HighWorldSupport.scaleY(maxY)` 按地形的放大公式换算
+  （90 -> 117，80 -> 97，255 -> 447）。`DecoVariableTree` 等四个子类一并改。
+- **`decoSampleRange` 无视原值**：之前只要开了扩展高度就一律返回世界最大高度 448，
+  同一批「只该长在 90 以下」的装饰采样范围也被拉满。改为 `scaleY(originalMaxY)`。
+- **`decoLoops` 的比例**：新范围改用 `scaleY(maxY) - scaleY(minY)`，与采样范围一致。
+- **藤蔓上不去**：`DecoLeafVines` / `WorldGenVinesRTG` 的 `maxY` 还是 200 / 254，
+  256 以上没有藤蔓。改为换算后的值。
+- **树的光照追踪从 255 起算**：`SkylightTracker` 的 `lowest[x][z]` 初始值写死 255，
+  256 以上种下的树永远更新不到这个值，`checkLighting` 从错误的高度往下扫。
+  改为 `buildHeight() - 1`。
+- **松树还卡在 256**：`TreeRTGPinusMonticola` 的外层判断和叶子判断里各有一处 256
+  （只改了第三处），高于 255 的松树直接 `return false`。两处改用 `buildHeight()`。
+- **h == 256 的列被跳过**：`fillExtended` 里 `h <= VANILLA_MAX_Y` 应为 `h < VANILLA_MAX_Y`，
+  刚好落在 256 的那一列会少掉表层方块（表现：那列顶上是石头而不是草）。
+- **道路缓存没带种子**：`RoadTerrain` / `RoadProfile` 的缓存是静态的、键里只有坐标
+  （`edge.key` 也只由节点 id 构成）。同一 JVM 里换一个存档，另一份世界的地形会被当成
+  当前世界的路面高度。键里补上 `world.getSeed()`。
+- **缺依赖声明**：`@Mod` 的 `dependencies` 里没有 `cavebiomesapi`，没装时 FML 不会给
+  可读的缺失提示，而是 `NoClassDefFoundError`。已加 `required-after:cavebiomesapi`。
+
 ## 0.2.1
 
 ### 调整 · 扩展段洞穴向下延伸

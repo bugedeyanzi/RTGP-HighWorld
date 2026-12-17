@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.4
+
+### 修正 · 第三轮复查
+
+- **采样区间的下界没换算**：`DecoBoulder` / `DecoCobwebs` / `DecoFlowersRTG` 里
+  `getRangedRandom(rand, this.minY, decoSampleRange(this.maxY))` 的 minY 还是原值。
+  例：SavannaPlateau 的巨石 minY=110，在 448 世界里等价于 157，采样区间却从 110 开始，
+  多出 110~157 这一段无效候选（约 14% 浪费）。
+  改为 `getRangedRandom(rand, HighWorldSupport.scaleY(this.minY), ...)`。
+  默认 minY 是 1 / 60，scaleY 后不变。
+- `decoMaxY()` 现在已无调用方（全部改走 `scaleY(this.maxY)`），保留不动。
+
 ## 0.2.3
 
 ### 修正 · 第二轮全量复查

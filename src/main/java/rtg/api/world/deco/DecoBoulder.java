@@ -63,7 +63,7 @@ public class DecoBoulder extends DecoBase {
 
                 switch (this.heightType) {
                     case NEXT_INT:
-                        y = getRangedRandom(rand, this.minY, HighWorldSupport.decoSampleRange(this.maxY));
+                        y = getRangedRandom(rand, HighWorldSupport.scaleY(this.minY), HighWorldSupport.decoSampleRange(this.maxY));
                         break;
                     case GET_HEIGHT_VALUE:
                     default:

@@ -71,6 +71,19 @@ public final class HighWorldCaves {
     /** 洞穴顶部与地表之间保留的完整层数，避免把地表挖穿导致悬空。 */
     private static final int SURFACE_GUARD = 5;
 
+    /**
+     * 洞穴向下延伸到这一层（必须是 {@link #STEP} 的整数倍）。
+     *
+     * <p>原来直接取 {@code VANILLA_MAX_Y}（256），也就是只挖扩展段。
+     * 降到 200 之后，200..255 这一段会和 0..255 那边的洞穴生成器
+     * （BetterCaves / RTG 自带的 MapGenCavesRTG）重叠：两边恰好挖到同一片空腔时
+     * 会自然连通，接缝不再是一整层石头天花板。
+     *
+     * <p>注意这不会改变 256 以上的洞形——噪声是按世界 Y 采样的
+     * （{@code wy = (yLo + iy * STEP) * SCALE_Y}），yLo 只决定从哪里开始算。
+     */
+    private static final int CAVE_FLOOR_Y = 200;
+
     private HighWorldCaves() {
     }
 
@@ -107,7 +120,7 @@ public final class HighWorldCaves {
             }
         }
 
-        final int yLo = HighWorldSupport.VANILLA_MAX_Y;
+        final int yLo = CAVE_FLOOR_Y;
         final int yHi = Math.min(tallest - SURFACE_GUARD, maxY - 1);
         if (yHi <= yLo + STEP) {
             return;

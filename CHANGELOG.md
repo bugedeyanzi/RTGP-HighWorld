@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2 —— 给自动订阅的两处补上闸门
+
+- 两个带 `@Mod.EventBusSubscriber` 的类漏了 `LoaderGate` 闸门（FML 会自动订阅它们，不看 `initPre` 有没有返回）：
+  - `RTGConfig.onConfigChange`：加载器不受支持时 `globalConfig == null`，一旦收到 `OnConfigChangedEvent` 就会在 `sync()` 里空指针 —— 现在先判 `LoaderGate.isSupported()`；
+  - `RTGWorld.onWorldLoad` / `RTGWorld.onWorldUnload`：不受支持时直接返回，不再打日志、不再碰 `world.getChunkProvider()`。
+- `mcmod.info` 英文描述里的 `disables itself on Cleanroom 0.7.0+` 改为 `cannot be enabled on Cleanroom 0.7.0+`（与 README 的「无法启用此 mod」统一）。
+- 版本号 9.1.0-0.3.1 → 9.1.0-0.3.2
+
 ## 0.3.1 —— 类名/文件名跟随新名字
 
 - 更名后还留着旧名字的类与文件一起改掉：

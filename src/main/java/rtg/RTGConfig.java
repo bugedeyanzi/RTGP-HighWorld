@@ -297,6 +297,10 @@ public class RTGConfig {
 
     @SubscribeEvent
     public static void onConfigChange(OnConfigChangedEvent event) {
+        if (!LoaderGate.isSupported()) {
+            // 加载器不受支持时无法启用此 mod、配置没读（globalConfig == null），别让 sync() 空指针。
+            return;
+        }
         if (RTG.MOD_ID.equals(event.getModID())) {
             sync();
         }

@@ -23,6 +23,7 @@ import rtg.api.util.noise.OpenSimplexNoise;
 import rtg.api.util.noise.SimplexNoise;
 import rtg.api.util.noise.SpacedCellularNoise;
 import rtg.api.world.gen.RTGChunkGenSettings;
+import rtg.compat.LoaderGate;
 
 
 /**
@@ -283,6 +284,10 @@ public final class RTGWorld {
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load event) {
 
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
+
         World world = event.getWorld();
         if (!world.isRemote) {
             Logger.debug("WorldEvent.Load: WorldType: {}, DimID: {}, DimType: {}, BiomeProvider: {}, IChunkGenerator: {}",
@@ -300,6 +305,10 @@ public final class RTGWorld {
 
     @SubscribeEvent
     public static void onWorldUnload(WorldEvent.Unload event) {
+
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
 
         final World world = event.getWorld();
         if (!world.isRemote) {

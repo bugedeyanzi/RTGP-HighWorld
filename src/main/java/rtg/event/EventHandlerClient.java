@@ -11,6 +11,7 @@ import net.minecraftforge.fml.relauncher.Side;
 
 import rtg.RTGConfig;
 import rtg.api.RTGAPI;
+import rtg.compat.LoaderGate;
 import rtg.client.WorldTypeMessageGUI;
 
 
@@ -21,6 +22,10 @@ public final class EventHandlerClient
 
     @SubscribeEvent(priority = EventPriority.LOWEST) // We want to be last so that our handler avoids race conditions with other mods
     public static void onGuiCreateWorld(final GuiOpenEvent event) {
+
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
 
         GuiScreen gui = event.getGui();
         if (gui instanceof GuiCreateWorld) {

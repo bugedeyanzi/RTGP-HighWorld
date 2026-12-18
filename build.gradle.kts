@@ -3,10 +3,10 @@ plugins {
 }
 
 group = "org.teamrtg"
-version = "9.1.0-0.2.4"
+version = "9.1.0-0.3.0"
 
 base {
-    archivesName.set("RTG-1.12.2-highworld")
+    archivesName.set("RTGP-SkyRailway-1.12.2")
 }
 
 minecraft {
@@ -41,7 +41,7 @@ tasks.withType<Jar> {
     manifest {
         attributes(
             "Implementation-Vendor" to "Team-RTG",
-            "Implementation-Title" to "RTGP-HighWorld",
+            "Implementation-Title" to "RTGP-SkyRailway",
             "Implementation-Version" to project.version,
             "FMLAT" to "rtg_at.cfg"
         )

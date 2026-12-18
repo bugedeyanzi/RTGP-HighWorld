@@ -23,6 +23,7 @@ import rtg.api.RTGAPI;
 import rtg.api.util.BlockUtil;
 import rtg.api.util.Logger;
 import rtg.api.world.deco.DecoTree;
+import rtg.compat.LoaderGate;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
@@ -571,6 +572,10 @@ public class RTGConfig {
         }
 
         private static List<IConfigElement> getElements() {
+            if (RTGConfig.globalConfig == null) {
+                // 加载器不受支持时模组停用、配置不读（见 LoaderGate）；别让 Config 按钮炸掉。
+                return java.util.Collections.emptyList();
+            }
             return RTGConfig.globalConfig.getCategoryNames().stream()
                     .filter(cat -> !RTGConfig.globalConfig.getCategory(cat).isChild())
                     .map(cat -> new ConfigElement(RTGConfig.globalConfig.getCategory(cat)))
@@ -588,7 +593,7 @@ public class RTGConfig {
 
         @Override
         public boolean hasConfigGui() {
-            return true;
+            return LoaderGate.isSupported();
         }
 
         @Override

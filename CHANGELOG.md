@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.3.0 —— 更名 RTGP-SkyRailway + 运行环境闸门
+
+### 更名
+
+- 模组名改为 **RTGP-SkyRailway**（中文名 **RTGP-天路**，简称 **RTGP-SR**）。
+  寓意：**我们终将突破层层困难，取得成功。**
+- modid 仍是 `rtg`，世界类型名仍是 `RTG`，配置文件目录仍是 `config/RTG` ——
+  旧存档、旧配置原样可用。
+- jar 名从 `RTG-1.12.2-highworld-*` 改为 `RTGP-SkyRailway-1.12.2-*`。
+- `@Mod(version)` 和 `mcmod.info` 的 version 一起改成 `9.1.0-0.3.0`
+  （之前 `mcmod.info` 里的 `9.1.0-0.1.3` 是陈旧的）。
+
+### 新增：运行环境闸门 `rtg.compat.LoaderGate`
+
+| 环境 | 行为 |
+|---|---|
+| Outlands 2026-11-11 及以后 | 正常启用 |
+| Cleanroom 0.3.0 - 0.6.13 | 正常启用 |
+| **Cleanroom 0.7.0 及以后** | **整个模组停用**：不注册世界类型、不读配置、不订阅事件、不改世界生成；日志打 4 行说明；游戏照常运行，不崩 |
+| 其它（原版 Forge 1.12.2） | 按原行为启用 |
+
+- 版本来源（全靠反射，编译期不依赖任何一个加载器）：
+  - Outlands：`net.minecraftforge.common.LoaderVersion.getBuildVersion()`，格式 `2026.12.14-1`，
+    取日期部分和 `2026-11-11` 比；读不到就退到 mod 容器 `outlands` 的版本。
+  - Cleanroom：`com.cleanroommc.common.CleanroomVersion.getVersion()`，取 `major.minor.patch`，
+    落在 `[0.3.0, 0.6.13]` 才算支持；读不到就退到 mod 容器 `cleanroom` 的版本。
+  - 都读不到（或解析失败）就放行，不误伤。
+- 停用时 4 行日志（中英各一遍写在同一行）：
+  1. `RTGP-SkyRailway 已停用：<加载器 版本> 不在支持范围内。`
+  2. `支持的版本：Outlands 2026-11-11 及以后、Cleanroom 0.3.0 - 0.6.13。`
+  3. `本模组不注册世界类型、不读配置、不订阅事件，没有改动任何东西。`
+  4. `游戏会照常运行，这不是崩溃。`
+- 停用时的配套防护：
+  - `RTG.initPre` 直接返回（后面所有生命周期事件也都会直接返回）；
+  - `RTGAPI.checkWorldType()` 返回 false（不会懒创建 `WorldTypeRTG`）；
+  - `RTGConfig.RTGGuiConfigFactory.hasConfigGui()` 返回 false（Mod 列表里的 Config 按钮点不开，
+    避免配置没读时开界面 NPE）；`RTGGuiConfig.getElements()` 加了 null 防护；
+  - `EventHandlerClient.onGuiCreateWorld` 直接返回（它原本会碰 `RTGConfig`）。
+
+### 文档
+
+- `README.md` 最开头加「支持的版本」红色横幅（`docs/supported-versions.svg`）+ 同样的文字列表；
+- 标题改为 RTGP-SkyRailway（RTGP-天路 / RTGP-SR），并写上名字寓意。
+
 ## 0.2.4
 
 ### 修正 · 第三轮复查

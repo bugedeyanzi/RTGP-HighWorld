@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="140" viewBox="0 0 620 140" role="img" aria-label="支持的版本 / Supported versions">
+  <rect x="0.75" y="0.75" width="618.5" height="138.5" rx="10" fill="#fff5f5" stroke="#d00000" stroke-width="1.5"/>
+  <text x="20" y="34" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Heiti SC',sans-serif" font-size="22" font-weight="700" fill="#d00000">支持的版本 / Supported versions</text>
+  <text x="20" y="64" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Heiti SC',sans-serif" font-size="17" fill="#b00000">✅ Outlands 2026-11-11 及以后</text>
+  <text x="20" y="90" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Heiti SC',sans-serif" font-size="17" fill="#b00000">✅ Cleanroom 0.3.0 - 0.6.13</text>
+  <text x="20" y="116" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Heiti SC',sans-serif" font-size="17" fill="#b00000">❌ Cleanroom 0.7.0 及以后</text>
+</svg>

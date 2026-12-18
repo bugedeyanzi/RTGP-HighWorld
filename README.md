@@ -1,4 +1,24 @@
-# RTGP-HighWorld
+<p align="center">
+  <img src="docs/supported-versions.svg" alt="支持的版本 / Supported versions" width="620">
+</p>
+
+**支持的版本 / Supported versions**
+
+- ✅ Outlands 2026-11-11 及以后
+- ✅ Cleanroom 0.3.0 - 0.6.13
+- ❌ Cleanroom 0.7.0 及以后
+
+> **Cleanroom 0.7.0 及以后无法启用此 mod。** 不会崩：日志打 4 行说明，游戏照常运行。
+> On Cleanroom 0.7.0 or newer this mod cannot be enabled. There is no crash: it prints 4 log lines and the game keeps running.
+
+---
+
+
+# RTGP-SkyRailway · RTGP-天路
+
+简称 **RTGP-SR**。寓意：**我们终将突破层层困难，取得成功。**
+
+> RTGP-SR = RTGP-SkyRailway, "天路" (the sky road). It means: *we will break through every layer of difficulty and succeed.*
 
 > [!WARNING]
 > **这个 mod 还没有在游戏里测试过。**
@@ -23,11 +43,11 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTG-1.12.2-highworld-9.1.0-0.1.3.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.1.3/RTG-1.12.2-highworld-9.1.0-0.1.3.jar)** · 2,364,718 字节 · 点一下直接下，无需登录 |
+> | 下载 | **[RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar](https://github.com/bugedeyanzi/RTGP-HighWorld/releases/download/0.3.0/RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar)** · 2,389,754 字节 · 仓库为私有，需登录 GitHub 下载 · 带古道网络，未实机测试 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |
-> | 适用版本 | Minecraft 1.12.2 + Cleanroom 0.6.10+ / 0.7.x + Java 21~25 |
+> | 适用版本 | Minecraft 1.12.2 + **Outlands 2026-11-11 及以后 / Cleanroom 0.3.0 - 0.6.13**；Cleanroom 0.7.0 及以后无法启用此 mod |
 >
 > **本 mod 由 AI 辅助开发。** 详见下方 [声明](#ai-assistance)。
 >
@@ -175,7 +195,9 @@ modid 都是 `rtg`，不能共存。
 
 ### 3. 放 jar
 
-`RTG-1.12.2-highworld-9.1.0-0.1.3.jar` 放进 `mods`。
+`RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar` 放进 `mods`。
+
+> Cleanroom 0.7.0 及以后**无法启用此 mod**（日志打 4 行说明，游戏照常运行，不崩）。支持范围见最上面。
 
 **不要**用带 `-dev` / `-sources` / `-javadoc` 后缀的 —— `-dev` 是没 reobf 的开发包，游戏里加载不了。
 
@@ -189,6 +211,10 @@ world {
     I:max_world_y=448
 }
 ```
+
+> **CaveBiomesAPI 的默认值是 `-64 ~ 320`，不是上面写的 `0 ~ 448`。**
+> 不改这一步，超过 **319** 的山头会被 `fillExtended` 夹到 `maxY-1`，整片山顶塌成同一高度的平台；
+> 而且 y<0 那 64 格是纯空气，白占 4 个段。
 
 - `min_world_y` 建议保持 **0**。RTG 只填 0..255，写成 -64 会在基岩下面留一层纯空气，白占段数。
 - `0 ~ 448` = 28 段，上限 32 段，还有余量。
@@ -452,7 +478,9 @@ Same modid (`rtg`); they cannot coexist.
 
 ### 3. Drop the jar in
 
-`RTG-1.12.2-highworld-9.1.0-0.1.3.jar` goes into `mods`.
+`RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar` goes into `mods`.
+
+> On Cleanroom 0.7.0 or newer this mod **cannot be enabled** (it prints 4 log lines and the game keeps running - no crash). See the supported-versions block at the top.
 
 Do **not** use the `-dev` / `-sources` / `-javadoc` variants - the `-dev` jar is not reobfuscated
 and will not load in game.
@@ -467,6 +495,11 @@ world {
     I:max_world_y=448
 }
 ```
+
+> **CaveBiomesAPI defaults to `-64 .. 320`, not the `0 .. 448` shown above.**
+> Skip this step and every peak above **319** is clamped to `maxY - 1` by `fillExtended`,
+> flattening whole mountain tops into one plateau - and the 64 blocks below y=0 are pure air,
+> wasting four section slots.
 
 Keep `min_world_y` at **0**. RTG only fills 0..255, so a negative minimum just leaves an air pocket
 underneath bedrock while consuming section slots.

@@ -43,7 +43,7 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar](https://github.com/bugedeyanzi/RTGP-SkyRailway/releases/download/0.3.0/RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar)** · 2,389,754 字节 · 仓库为私有，需登录 GitHub 下载 · 带古道网络，未实机测试 |
+> | 下载 | **[RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar](https://github.com/bugedeyanzi/RTGP-SkyRailway/releases/download/0.3.0/RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar)** · 2,389,754 字节 · 点一下直接下，无需登录 · 带古道网络，未实机测试 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |

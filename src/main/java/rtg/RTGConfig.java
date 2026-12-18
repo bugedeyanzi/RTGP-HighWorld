@@ -573,7 +573,7 @@ public class RTGConfig {
 
         private static List<IConfigElement> getElements() {
             if (RTGConfig.globalConfig == null) {
-                // 加载器不受支持时模组停用、配置不读（见 LoaderGate）；别让 Config 按钮炸掉。
+                // 加载器不受支持时无法启用此 mod、配置不读（见 LoaderGate）；别让 Config 按钮炸掉。
                 return java.util.Collections.emptyList();
             }
             return RTGConfig.globalConfig.getCategoryNames().stream()

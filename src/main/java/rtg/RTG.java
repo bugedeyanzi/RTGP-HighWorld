@@ -71,9 +71,9 @@ public final class RTG {
         RTGAPI.setConfigPath(Paths.get(event.getModConfigurationDirectory().getPath(), RTG.MOD_ID.toUpperCase()));
 
         if (!LoaderGate.isSupported()) {
-            // Cleanroom 0.7.0 及以后（以及比 2026-11-11 更早的 Outlands）：整个模组停用。
+            // Cleanroom 0.7.0 及以后（以及比 2026-11-11 更早的 Outlands）：无法启用此 mod。
             // 只打 4 行说明 —— 不注册世界类型、不读配置、不订阅事件，游戏照常跑，不崩。
-            LoaderGate.logDisabled();
+            LoaderGate.logUnsupported();
             return;
         }
 

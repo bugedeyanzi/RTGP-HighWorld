@@ -20,7 +20,7 @@ import rtg.api.util.Logger;
  *   <li><b>Cleanroom</b> 0.3.0 - 0.6.13</li>
  * </ul>
  *
- * <p><b>Cleanroom 0.7.0 及以后</b>：整个模组停用。不注册世界类型、不注册事件、不读配置，
+ * <p><b>Cleanroom 0.7.0 及以后</b>：<b>无法启用此 mod</b>。不注册世界类型、不注册事件、不读配置，
  * 只在日志里打 4 行说明，游戏照常运行，<b>不会崩</b>。
  *
  * <p>两种加载器都不是（原版 Forge 1.12.2 等）时，按原行为放行。
@@ -88,18 +88,18 @@ public final class LoaderGate {
         return info;
     }
 
-    /** 当前环境是否在支持范围内。false 时整个模组停用。 */
+    /** 当前环境是否在支持范围内。false 时无法启用此 mod。 */
     public static boolean isSupported() {
         return info().supported;
     }
 
     /**
-     * 停用时的说明。**固定 4 行**（每行中英各一遍），不要增删。
+     * 无法启用时的说明。**固定 4 行**（每行中英各一遍），不要增删。
      */
-    public static void logDisabled() {
+    public static void logUnsupported() {
         final Info i = info();
 
-        Logger.warn("RTGP-SkyRailway 已停用：{} 不在支持范围内。 / RTGP-SkyRailway is disabled: {} is not supported.",
+        Logger.warn("RTGP-SkyRailway 无法启用：{} 不在支持范围内。 / RTGP-SkyRailway cannot be enabled: {} is not supported.",
                 i.describe(), i.describe());
 
         Logger.warn("支持的版本：Outlands {} 及以后、Cleanroom {} - {}。 / Supported: Outlands {} or newer, Cleanroom {} - {}.",

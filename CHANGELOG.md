@@ -18,7 +18,7 @@
 |---|---|
 | Outlands 2026-11-11 及以后 | 正常启用 |
 | Cleanroom 0.3.0 - 0.6.13 | 正常启用 |
-| **Cleanroom 0.7.0 及以后** | **整个模组停用**：不注册世界类型、不读配置、不订阅事件、不改世界生成；日志打 4 行说明；游戏照常运行，不崩 |
+| **Cleanroom 0.7.0 及以后** | **无法启用此 mod**：不注册世界类型、不读配置、不订阅事件、不改世界生成；日志打 4 行说明；游戏照常运行，不崩 |
 | 其它（原版 Forge 1.12.2） | 按原行为启用 |
 
 - 版本来源（全靠反射，编译期不依赖任何一个加载器）：
@@ -27,12 +27,12 @@
   - Cleanroom：`com.cleanroommc.common.CleanroomVersion.getVersion()`，取 `major.minor.patch`，
     落在 `[0.3.0, 0.6.13]` 才算支持；读不到就退到 mod 容器 `cleanroom` 的版本。
   - 都读不到（或解析失败）就放行，不误伤。
-- 停用时 4 行日志（中英各一遍写在同一行）：
-  1. `RTGP-SkyRailway 已停用：<加载器 版本> 不在支持范围内。`
+- 无法启用时的 4 行日志（中英各一遍写在同一行）：
+  1. `RTGP-SkyRailway 无法启用：<加载器 版本> 不在支持范围内。`
   2. `支持的版本：Outlands 2026-11-11 及以后、Cleanroom 0.3.0 - 0.6.13。`
   3. `本模组不注册世界类型、不读配置、不订阅事件，没有改动任何东西。`
   4. `游戏会照常运行，这不是崩溃。`
-- 停用时的配套防护：
+- 无法启用时的配套防护：
   - `RTG.initPre` 直接返回（后面所有生命周期事件也都会直接返回）；
   - `RTGAPI.checkWorldType()` 返回 false（不会懒创建 `WorldTypeRTG`）；
   - `RTGConfig.RTGGuiConfigFactory.hasConfigGui()` 返回 false（Mod 列表里的 Config 按钮点不开，

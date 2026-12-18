@@ -1,20 +1,161 @@
 # Changelog
 
-## 0.1.4
+## 0.3.1 —— 类名/文件名跟随新名字
 
-### 修正 · 两处与道路无关的既有缺陷
+- 更名后还留着旧名字的类与文件一起改掉：
+  - `rtg/world/gen/HighWorldSupport.java` → `SkyRailwaySupport.java`（类 `HighWorldSupport` → `SkyRailwaySupport`）
+  - `rtg/world/gen/HighWorldCaves.java` → `SkyRailwayCaves.java`（类 `HighWorldCaves` → `SkyRailwayCaves`）
+  - 35 个引用这两个类的 Java 文件同步改名
+- `settings.gradle.kts`：`rootProject.name` 从 `RTGP-HighWorld` 改成 `RTGP-SkyRailway`
+- 注释与日志字符串里的 `RTGP-HighWorld` 改成 `RTGP-SkyRailway`
+- README / PATCH.md 里的 `HighWorldSupport` / `HighWorldCaves` 全部同步
+- 没改的：`rtg.highworld.*` 这几个 JVM 参数名（`-Drtg.highworld.anchor` 等）—— 它们是给玩家用的参数名，不是文件名；要改的话得连 README 一起改
+- 版本号 9.1.0-0.3.0 → 9.1.0-0.3.1
 
-- **林地府邸被埋进山体**：`WoodlandMansionRTG.Start.create` 用
-  `getLandscape(...).noise` 生成临时地形来找平地，但这是**放大前**的高度。
-  世界里真实地面是 `63 + (h-63)*2.0`，比它高几十格，府邸会整个生成在山体内部。
-  已改为在 HighWorld 生效时先 `HighWorldSupport.scaledCopy(noise)`。
-- **天光补丁在扩展高度下完全失效**：`EventHandlerCommon.fixLighting(Chunk,int,int)`
-  硬编码从 `y=255` 开始扫，而且开头 `if (getBlockState(x,255,z) != AIR) return;`
-  —— 山林区块在 255 高度基本都是实心岩层，直接命中 early return，整个函数什么都不做，
-  而且永远修不到 256 以上。已改为从 `chunk.getHeightValue(x, z)` 往下扫，
-  上界跟 `HighWorldSupport.buildHeight()` 走。
+## 0.3.0 —— 更名 RTGP-SkyRailway + 运行环境闸门
 
-# Changelog
+### 更名
+
+- 模组名改为 **RTGP-SkyRailway**（中文名 **RTGP-天路**，简称 **RTGP-SR**）。
+  寓意：**我们终将突破层层困难，取得成功。**
+- modid 仍是 `rtg`，世界类型名仍是 `RTG`，配置文件目录仍是 `config/RTG` ——
+  旧存档、旧配置原样可用。
+- jar 名从 `RTG-1.12.2-highworld-*` 改为 `RTGP-SkyRailway-1.12.2-*`。
+- `@Mod(version)` 和 `mcmod.info` 的 version 一起改成 `9.1.0-0.3.0`
+  （之前 `mcmod.info` 里的 `9.1.0-0.1.3` 是陈旧的）。
+
+### 新增：运行环境闸门 `rtg.compat.LoaderGate`
+
+| 环境 | 行为 |
+|---|---|
+| Outlands 2026-11-11 及以后 | 正常启用 |
+| Cleanroom 0.3.0 - 0.6.13 | 正常启用 |
+| **Cleanroom 0.7.0 及以后** | **无法启用此 mod**：不注册世界类型、不读配置、不订阅事件、不改世界生成；日志打 4 行说明；游戏照常运行，不崩 |
+| 其它（原版 Forge 1.12.2） | 按原行为启用 |
+
+- 版本来源（全靠反射，编译期不依赖任何一个加载器）：
+  - Outlands：`net.minecraftforge.common.LoaderVersion.getBuildVersion()`，格式 `2026.12.14-1`，
+    取日期部分和 `2026-11-11` 比；读不到就退到 mod 容器 `outlands` 的版本。
+  - Cleanroom：`com.cleanroommc.common.CleanroomVersion.getVersion()`，取 `major.minor.patch`，
+    落在 `[0.3.0, 0.6.13]` 才算支持；读不到就退到 mod 容器 `cleanroom` 的版本。
+  - 都读不到（或解析失败）就放行，不误伤。
+- 无法启用时的 4 行日志（中英各一遍写在同一行）：
+  1. `RTGP-SkyRailway 无法启用：<加载器 版本> 不在支持范围内。`
+  2. `支持的版本：Outlands 2026-11-11 及以后、Cleanroom 0.3.0 - 0.6.13。`
+  3. `本模组不注册世界类型、不读配置、不订阅事件，没有改动任何东西。`
+  4. `游戏会照常运行，这不是崩溃。`
+- 无法启用时的配套防护：
+  - `RTG.initPre` 直接返回（后面所有生命周期事件也都会直接返回）；
+  - `RTGAPI.checkWorldType()` 返回 false（不会懒创建 `WorldTypeRTG`）；
+  - `RTGConfig.RTGGuiConfigFactory.hasConfigGui()` 返回 false（Mod 列表里的 Config 按钮点不开，
+    避免配置没读时开界面 NPE）；`RTGGuiConfig.getElements()` 加了 null 防护；
+  - `EventHandlerClient.onGuiCreateWorld` 直接返回（它原本会碰 `RTGConfig`）。
+
+### 文档
+
+- `README.md` 最开头加「支持的版本」红色横幅（`docs/supported-versions.svg`）+ 同样的文字列表；
+- 标题改为 RTGP-SkyRailway（RTGP-天路 / RTGP-SR），并写上名字寓意。
+
+## 0.2.4
+
+### 修正 · 第三轮复查
+
+- **采样区间的下界没换算**：`DecoBoulder` / `DecoCobwebs` / `DecoFlowersRTG` 里
+  `getRangedRandom(rand, this.minY, decoSampleRange(this.maxY))` 的 minY 还是原值。
+  例：SavannaPlateau 的巨石 minY=110，在 448 世界里等价于 157，采样区间却从 110 开始，
+  多出 110~157 这一段无效候选（约 14% 浪费）。
+  改为 `getRangedRandom(rand, HighWorldSupport.scaleY(this.minY), ...)`。
+  默认 minY 是 1 / 60，scaleY 后不变。
+- `decoMaxY()` 现在已无调用方（全部改走 `scaleY(this.maxY)`），保留不动。
+
+## 0.2.3
+
+### 修正 · 第二轮全量复查
+
+- **装饰的下界 minY 也没换算**：上一轮把 maxY 改成 scaleY 了，但比较式另一头
+  `y >= this.minY` 还是原值。`RealisticBiomeVanillaMesaPlateauF` 的树设了 minY=74、
+  `RealisticBiomeVanillaSavannaPlateau` 的巨石设了 minY=110，这些阈值在 448 世界里的
+  等价高度分别是 85 和 157。已改为 `HighWorldSupport.scaleY(this.minY)`。
+  受影响：DecoTree 及四个 DecoVariable 子类、DecoCrop、DecoShrub、DecoWorldGen、DecoBoulder。
+  默认值（1 / 60 / 63）本来就 <= anchor(63)，换算后不变。
+- **云层卡在山腰**：`WorldTypeRTG.getCloudHeight()` 写死 256，山体最高能到 377，
+  云会从山顶穿过去。改为 `max(256, buildHeight() - 64)`：448 世界是 384，原版高度仍是 256。
+
+## 0.2.2
+
+### 修正 · 扩展高度没接完的几处硬编码
+
+- **树线被抹掉了**：`DecoTree` / `DecoCactus` / `DecoCrop` / `DecoFallenTree` / `DecoShrub` /
+  `DecoVariableFallenTree` / `DecoWorldGen` 的 `setMaxY` 之前写的是
+  `Math.max(maxY, decoMaxY())`，把群系刻意设的小上限（灌木 90、倒木 80、巨石 80……）
+  一律抬到了 447，高山上该没有的灌木/倒木/蘑菇全冒出来了。
+  改为保存原值，比较时用 `HighWorldSupport.scaleY(maxY)` 按地形的放大公式换算
+  （90 -> 117，80 -> 97，255 -> 447）。`DecoVariableTree` 等四个子类一并改。
+- **`decoSampleRange` 无视原值**：之前只要开了扩展高度就一律返回世界最大高度 448，
+  同一批「只该长在 90 以下」的装饰采样范围也被拉满。改为 `scaleY(originalMaxY)`。
+- **`decoLoops` 的比例**：新范围改用 `scaleY(maxY) - scaleY(minY)`，与采样范围一致。
+- **藤蔓上不去**：`DecoLeafVines` / `WorldGenVinesRTG` 的 `maxY` 还是 200 / 254，
+  256 以上没有藤蔓。改为换算后的值。
+- **树的光照追踪从 255 起算**：`SkylightTracker` 的 `lowest[x][z]` 初始值写死 255，
+  256 以上种下的树永远更新不到这个值，`checkLighting` 从错误的高度往下扫。
+  改为 `buildHeight() - 1`。
+- **松树还卡在 256**：`TreeRTGPinusMonticola` 的外层判断和叶子判断里各有一处 256
+  （只改了第三处），高于 255 的松树直接 `return false`。两处改用 `buildHeight()`。
+- **h == 256 的列被跳过**：`fillExtended` 里 `h <= VANILLA_MAX_Y` 应为 `h < VANILLA_MAX_Y`，
+  刚好落在 256 的那一列会少掉表层方块（表现：那列顶上是石头而不是草）。
+- **道路缓存没带种子**：`RoadTerrain` / `RoadProfile` 的缓存是静态的、键里只有坐标
+  （`edge.key` 也只由节点 id 构成）。同一 JVM 里换一个存档，另一份世界的地形会被当成
+  当前世界的路面高度。键里补上 `world.getSeed()`。
+- **缺依赖声明**：`@Mod` 的 `dependencies` 里没有 `cavebiomesapi`，没装时 FML 不会给
+  可读的缺失提示，而是 `NoClassDefFoundError`。已加 `required-after:cavebiomesapi`。
+
+## 0.2.1
+
+### 调整 · 扩展段洞穴向下延伸
+
+- `HighWorldCaves` 的雕刻下界从 `VANILLA_MAX_Y`（256）改为常量 `CAVE_FLOOR_Y = 200`。
+  200..255 这一段现在也会被噪声洞挖开，和 0..255 那边的洞穴生成器
+  （BetterCaves / RTG 自带的 `MapGenCavesRTG`）产生重叠，接缝不再是一整层石头。
+- 256 以上的洞形**完全不变**：噪声按世界 Y 采样，`yLo` 只决定从哪一层开始算。
+- 只在区块最高列超过 `CAVE_FLOOR_Y + SURFACE_GUARD + STEP = 207` 时才会雕刻，
+  平原、丘陵、森林不受影响。
+- 代价：每区块噪声采样从约 7,857 点涨到约 10,125 点（+29%），只影响高山区块。
+- 这个值可以再调：160 连得更深但密度更高，200 偏保守。
+
+## 0.2.0
+
+### 新增 · 古道网络
+
+> **只在分支 `feature/roads` 上，`main` 仍是 0.1.3。**
+
+- **确定性路网**：新增 `rtg.world.road` 包（8 个类）。
+  路面位置是 `(世界种子, 坐标)` 的纯函数，没有存档、没有预生成、没有区块加载顺序依赖。
+  - 节点：间距 256 格 + ±32% 抖动
+  - 连边：每个节点连 3 个最近邻，按 `roadPrune` 随机删 25%
+  - 曲线：二次贝塞尔，中点法线方向偏移 ±30% 边长
+- **村庄支线**：复刻原版 `MapGenVillage` 的候选点判定（distance=48，salt=10387312），
+  村庄候选点到最近节点连一条支路。
+  注意：候选点通过 ≠ 真的成村，一部分支线会通向荒地 —— 按古道遗迹理解。
+- **纵断面**：平滑（±24 格三角窗）→ 最大开挖包络 → 双向限坡 3 轮。
+  必须整条路段一起算，否则区块边界会出现台阶。
+- **横断面**：贴地 / 路堤 / 路堑 / 桥 / 隧道 / 半砖过渡。
+- **群系材质**：雪原石砖、沙漠砂岩、恶地红砂岩、沼泽木栈道、丛林苔石、高山安山岩、默认砂砾。
+- **游戏内可调**：`RTGConfig` 新增 `roads` 分类，出现在 Mod Options → RTG → Config 里。
+  改完只影响新生成的区块。
+
+### 修正 · 两处既有缺陷
+
+- **林地府邸被埋进山体**：`WoodlandMansionRTG` 用 `landscape.noise`（放大前）找平地，
+  但世界里真实地面已经乘过 2.0，府邸会生成在山体内部。已改为先 `scaledCopy`。
+- **天光补丁在扩展高度下完全失效**：`EventHandlerCommon.fixLighting` 硬编码 `y=255` 起，
+  而且 255 是实心方块就直接 return —— 山林区块基本都会命中这个 early return。
+  已改为从 `chunk.getHeightValue(x, z)` 往下扫。
+
+### 已知限制
+
+- 老区块不会补路；只有新生成的区块有。
+- 隧道比例强烈依赖地形起伏，模拟里是 30%，需要实机校准 `roadMaxSlope` / `roadMaxCut`。
+- `MapGenVillage.Start` 的 rand 序列无法离线复刻，所以支线无法确认终点是否真的有村庄。
 
 ## 0.1.3
 

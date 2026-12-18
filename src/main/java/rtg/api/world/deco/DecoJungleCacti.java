@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -43,8 +43,8 @@ public class DecoJungleCacti extends DecoBase {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.CACTUS)) {
 
-            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
-            final int loops = HighWorldSupport.decoLoops((int) Math.ceil(this.strengthFactor), this.maxY);
+            final int sampleRange = SkyRailwaySupport.decoSampleRange(this.maxY);
+            final int loops = SkyRailwaySupport.decoLoops((int) Math.ceil(this.strengthFactor), this.maxY);
             for (int i = 0; i < loops; i++) {
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(sampleRange), rand.nextInt(16));
                 new WorldGenJungleCacti(this.sandOnly, rand.nextInt(this.extraHeight))

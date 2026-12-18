@@ -15,6 +15,7 @@ import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.Loader;
 import org.apache.logging.log4j.Level;
 import rtg.api.util.Logger;
+import rtg.compat.LoaderGate;
 import rtg.api.util.UtilityClass;
 import rtg.api.world.biome.IRealisticBiome;
 import rtg.world.WorldTypeRTG;
@@ -68,6 +69,10 @@ public final class RTGAPI {
     }
 
     public static boolean checkWorldType(WorldType worldType) {
+        if (!LoaderGate.isSupported()) {
+            // 加载器不受支持时无法启用此 mod，世界类型也不会被注册。
+            return false;
+        }
         return WorldTypeRTG.getInstance().equals(worldType);
     }
 

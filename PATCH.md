@@ -53,7 +53,7 @@
 
 ## 三、高度扩展核心
 
-### 3.1 新增 `rtg/world/gen/HighWorldSupport.java`
+### 3.1 新增 `rtg/world/gen/SkyRailwaySupport.java`
 
 **唯一的新文件。** 所有扩展逻辑集中在这里，上游代码只做单点接入。
 
@@ -67,7 +67,7 @@
 | `decoSampleRange(int)` | 采样型装饰的随机范围 |
 | `decoLoops(int, int)` / `decoLoops(int, int, int)` | 采样范围扩大后按比例补回循环次数（三参数版扣掉 `minY`） |
 | `buildHeight()` | 生成器可用的最高 Y（替代写死的 255） |
-| `HighWorldCaves.carve(...)` | **新增类**。扩展段的三维噪声洞穴雕刻，见第五节 |
+| `SkyRailwayCaves.carve(...)` | **新增类**。扩展段的三维噪声洞穴雕刻，见第五节 |
 
 参数走系统属性：`-Drtg.highworld.anchor=63`、`-Drtg.highworld.scale=2.0`。
 
@@ -98,7 +98,7 @@
 ```java
 this.maxY = maxY;
 // ↓
-this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
+this.maxY = Math.max(maxY, SkyRailwaySupport.decoMaxY());
 ```
 
 `DecoTree` / `DecoCactus` / `DecoCrop` / `DecoFallenTree` / `DecoShrub` /
@@ -110,14 +110,14 @@ this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
 **只抬范围会稀释密度**（1/255 → 1/448），所以范围扩大后要按比例补回循环次数：
 
 ```java
-final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
+final int sampleRange = SkyRailwaySupport.decoSampleRange(this.maxY);
 
 // 从 0 开始取样
-final int loopCount = HighWorldSupport.decoLoops(原循环数, this.maxY);
+final int loopCount = SkyRailwaySupport.decoLoops(原循环数, this.maxY);
 rand.nextInt(sampleRange)
 
 // 从 minY 开始取样
-final int loopCount = HighWorldSupport.decoLoops(原循环数, this.minY, this.maxY);
+final int loopCount = SkyRailwaySupport.decoLoops(原循环数, this.minY, this.maxY);
 getRangedRandom(rand, this.minY, sampleRange)
 ```
 
@@ -141,7 +141,7 @@ getRangedRandom(rand, this.minY, sampleRange)
 
 | 文件 | 原来 | 改成 |
 |---|---|---|
-| `WorldGenFlowersRTG` | `pos.getY() < 255` | `HighWorldSupport.buildHeight()` |
+| `WorldGenFlowersRTG` | `pos.getY() < 255` | `SkyRailwaySupport.buildHeight()` |
 | `WorldGenDoublePlantRTG` | 继承 vanilla 的 `(!isNether() \|\| y < 254)` | **重写 `generate`**：保留 `isNether()`（下界仍限 254），另加 `y < buildHeight()` |
 
 `DecoGrass` 原本用 vanilla `WorldGenDoublePlant`，改成用重写过的 `WorldGenDoublePlantRTG`。
@@ -170,7 +170,7 @@ getRangedRandom(rand, this.minY, sampleRange)
 两个方法都是 `protected`，签名里带着 `ChunkPrimer`，也没法用子类把写入目标换成 `Chunk`。
 所以扩展段只能另起一套。
 
-### 5.2 新增 `rtg/world/gen/HighWorldCaves.java`
+### 5.2 新增 `rtg/world/gen/SkyRailwayCaves.java`
 
 用「两条互相独立的噪声场同时接近各自零值面」这个经典做法：
 
@@ -205,7 +205,7 @@ getRangedRandom(rand, this.minY, sampleRange)
 
 | 文件 | 改动 |
 |---|---|
-| `HighWorldSupport.fillExtended` | 签名加 `long seed`；在 `generateSkylightMap()` 之前调用 `HighWorldCaves.carve(...)` |
+| `SkyRailwaySupport.fillExtended` | 签名加 `long seed`；在 `generateSkylightMap()` 之前调用 `SkyRailwayCaves.carve(...)` |
 | `ChunkGeneratorRTG` | 调用 `fillExtended` 时传入 `this.rtgWorld.seed()` |
 
 ---
@@ -223,12 +223,12 @@ getRangedRandom(rand, this.minY, sampleRange)
    - `rtg/api/world/gen/feature/WorldGenDoublePlantRTG.java`
    - `rtg/api/world/gen/feature/tree/rtg/SkylightTracker.java`
    - `rtg/api/world/gen/feature/tree/rtg/TreeRTGPinusMonticola.java`
-   - `rtg/world/gen/HighWorldCaves.java`（新增文件，一般不会冲突）
-   - `HighWorldSupport.fillExtended` 的签名（加过 `long seed`）
+   - `rtg/world/gen/SkyRailwayCaves.java`（新增文件，一般不会冲突）
+   - `SkyRailwaySupport.fillExtended` 的签名（加过 `long seed`）
 3. **最坏情况**：上游改了 `generateTerrain(ChunkPrimer, float[])` 的签名 → 我们的接入要重写。
 4. 如果上游把 terrain/surface 内部类拆成顶层类（9.0.4 就是这么干的），行号会全变但结构不变。
 
-`HighWorldSupport.java` 是新增文件，一般不会冲突。
+`SkyRailwaySupport.java` 是新增文件，一般不会冲突。
 
 ---
 
@@ -270,7 +270,7 @@ README / 测试手册里的示例数值同步改为 297（180 峰）与 377（22
 | 密度 | 2/25 | 2/429（降到 1/17，循环未补） |
 | 出现高度 | 只能在水下 | 最长到 447 的高山 |
 
-**改法**：两行全部还原成 `this.minY` / `this.maxY`，并移除该文件对 `HighWorldSupport` 的引用。
+**改法**：两行全部还原成 `this.minY` / `this.maxY`，并移除该文件对 `SkyRailwaySupport` 的引用。
 
 ### 6.3 `decoLoops` 的比例没扣掉 `minY`
 
@@ -321,7 +321,7 @@ README / 测试手册里的示例数值同步改为 297（180 峰）与 377（22
 
 ### 9.1 洞穴可能挖穿山顶（严重）
 
-`HighWorldCaves.carve` 用的是 **未经钳制** 的列高度：
+`SkyRailwayCaves.carve` 用的是 **未经钳制** 的列高度：
 
 ```java
 final int columnTop = (int) noise[x * 16 + z];          // 可能是 600
@@ -354,14 +354,14 @@ if (y <= this.maxY && rand.nextInt(this.chance) == 0) {
 
 `this.maxY` 仍是原值 255，于是 256 以上的采样结果全被丢掉 —— 既浪费循环，又让高坡没有枯木。
 
-**修法**：改为 `HighWorldSupport.decoMaxY()`。
+**修法**：改为 `SkyRailwaySupport.decoMaxY()`。
 
 ### 9.4 花丛多生成 76%
 
 `DecoFlowersRTG` 的循环补偿被无差别应用：
 
 ```java
-final int loopCount = HighWorldSupport.decoLoops(baseLoops, this.minY, this.maxY);
+final int loopCount = SkyRailwaySupport.decoLoops(baseLoops, this.minY, this.maxY);
 ```
 
 但这个装饰的 `heightType` 有三个分支，其中 `GET_HEIGHT_VALUE` 的 y 取自地形高度，**不受采样范围影响**。

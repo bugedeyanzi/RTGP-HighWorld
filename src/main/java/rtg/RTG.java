@@ -11,6 +11,7 @@ import rtg.api.util.PlateauUtil;
 import rtg.event.EventHandlerCommon;
 import rtg.init.BiomeInit;
 import rtg.server.RTGCommandTree;
+import rtg.compat.LoaderGate;
 import rtg.compat.ModCompat;
 import rtg.world.WorldTypeRTG;
 
@@ -20,16 +21,20 @@ import java.nio.file.Paths;
 @SuppressWarnings({"unused", "WeakerAccess"})
 @Mod(
         modid = RTG.MOD_ID,
-        name = "RTG Unofficial",
+        name = RTG.MOD_NAME,
         version = RTG.VERSION,
-        dependencies = "required-after:forge@[14.23.5.2847,);after:biomesoplenty@[7.0.1.2441,);after:traverse@[1.6.0,2.0.0)",
+        dependencies = "required-after:forge@[14.23.5.2847,);required-after:cavebiomesapi;after:biomesoplenty@[7.0.1.2441,);after:traverse@[1.6.0,2.0.0)",
         guiFactory = RTGGuiConfigFactory.LOCATION,
         acceptableRemoteVersions = "*"
 )
 public final class RTG {
 
     public static final String MOD_ID = RTGAPI.RTG_MOD_ID;
-    public static final String VERSION = "1.1.0";
+    /** 模组名：RTGP-SkyRailway。中文名 RTGP-天路，简称 RTGP-SR。 */
+    public static final String MOD_NAME = "RTGP-SkyRailway";
+    public static final String MOD_NAME_CN = "RTGP-天路";
+    public static final String MOD_NAME_SHORT = "RTGP-SR";
+    public static final String VERSION = "9.1.0-0.3.1";
     private static final RTG instance = new RTG();
 
     private static boolean DISABLE_DECORATIONS;
@@ -64,6 +69,14 @@ public final class RTG {
         DISABLE_SURFACES = System.getProperties().containsKey("rtg.disableSurfaces");
 
         RTGAPI.setConfigPath(Paths.get(event.getModConfigurationDirectory().getPath(), RTG.MOD_ID.toUpperCase()));
+
+        if (!LoaderGate.isSupported()) {
+            // Cleanroom 0.7.0 及以后（以及比 2026-11-11 更早的 Outlands）：无法启用此 mod。
+            // 只打 4 行说明 —— 不注册世界类型、不读配置、不订阅事件，游戏照常跑，不崩。
+            LoaderGate.logUnsupported();
+            return;
+        }
+
         RTGConfig.init(event);
 
         RTGAPI.addAllowedDimensionType(DimensionType.OVERWORLD);
@@ -76,11 +89,17 @@ public final class RTG {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
         EventHandlerCommon.init();// TERRAIN_GEN_BUS, ORE_GEN_BUS
     }
 
     @Mod.EventHandler
     public void initPost(FMLPostInitializationEvent event) {
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
         BiomeInit.init();// initialise all biomes supported internally
         ModCompat.doBiomeCheck();
         ModCompat.registerSaplings();
@@ -89,16 +108,25 @@ public final class RTG {
 
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
         RTGAPI.lockRtgBiomes();// We don't want the biome map to change after this point, so we lock it.
     }
 
     @Mod.EventHandler
     public void serverStarting(final FMLServerStartingEvent event) {
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
         event.registerServerCommand(new RTGCommandTree());
     }
     
     @Mod.EventHandler
     public void serverStopping(final FMLServerStoppingEvent event) {
+        if (!LoaderGate.isSupported()) {
+            return;
+        }
         RTGAPI.clearBiomeIDs();
     }
 

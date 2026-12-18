@@ -42,6 +42,7 @@ import rtg.event.EventHandlerCommon;
 import rtg.world.biome.BiomeAnalyzer;
 import rtg.world.biome.realistic.vanilla.RealisticBiomeVanillaMesaPlateau;
 import rtg.world.gen.structure.WoodlandMansionRTG;
+import rtg.world.road.RoadSupport;
 
 import javax.annotation.Nullable;
 
@@ -123,12 +124,16 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
 
         // HighWorld: 启用扩展高度时用放大后的高度副本。
         // 必须复制而不是就地改 —— landscape 会被 RTG 缓存，就地改会随缓存命中重复放大。
-        final boolean highWorld = HighWorldSupport.isActive(this.world);
+        final boolean highWorld = SkyRailwaySupport.isActive(this.world);
         final float[] highNoise = highWorld
-            ? HighWorldSupport.scaledCopy(landscape.noise)
+            ? SkyRailwaySupport.scaledCopy(landscape.noise)
             : landscape.noise;
 
         generateTerrain(primer, highNoise);
+
+        // Roads: 把放大后的列高度存起来，路段纵断面从这里取值。
+        // 必须用这份「纯数学地形」，不能用 world.getHeight —— 后者已经被结构和装饰改过。
+        RoadSupport.cacheTerrain(this.rtgWorld.seed(), cx, cz, highNoise);
 
         //get standard biome Data
         for (int i = 0; i < 256; i++) {
@@ -204,8 +209,8 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         // HighWorld: 先把 256 以上补出来，再统一算一次天光与高度图。
         // 顺序不能反 —— 洞穴是在 fillExtended 里挖的，天光必须在挖完之后算。
         if (highWorld) {
-            HighWorldSupport.fillExtended(chunk, highNoise, landscape.biome,
-                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-HighWorld");
+            SkyRailwaySupport.fillExtended(chunk, highNoise, landscape.biome,
+                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-SkyRailway");
         }
 
         chunk.generateSkylightMap();
@@ -368,6 +373,12 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
                     (new WorldGenLakes(Blocks.LAVA)).generate(world, rand, pos.up(rand.nextInt(50) + 4));//make sure that underground lakes are sufficiently underground
                 }
             }
+        }
+
+        // Roads: 在湖泊之后、装饰之前铺路。
+        // 装饰基本都要求草/土方块，路面是砂砾/石砖，天然长不上去。
+        if (RoadSupport.isEnabled(this.world)) {
+            RoadSupport.buildChunk(this.world, this, chunkX, chunkZ);
         }
 
         if (settings.useDungeons) {

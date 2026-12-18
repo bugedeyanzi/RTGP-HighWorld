@@ -16,10 +16,11 @@ import rtg.api.util.Logger;
 import rtg.api.world.RTGWorld;
 import rtg.world.biome.BiomeProviderRTG;
 import rtg.world.gen.ChunkGeneratorRTG;
+import rtg.world.gen.SkyRailwaySupport;
 
 
 /**
- * RTGP-HighWorld: 实现 CaveBiomesAPI 的 {@link IExtendedHeightWorldType} 标记接口。
+ * RTGP-SkyRailway: 实现 CaveBiomesAPI 的 {@link IExtendedHeightWorldType} 标记接口。
  *
  * <p>CaveBiomesAPI 只对带这个标记的世界类型启用扩展高度语义
  * （建筑边界、天光、传送门、实体分节都会跟着放大）。
@@ -79,7 +80,8 @@ public final class WorldTypeRTG extends WorldType implements IExtendedHeightWorl
 
     @Override
     public float getCloudHeight() {
-        return 256F;
+        // 扩展高度下 256 会卡在山腰里，跟着世界高度往上抬；原版高度时仍是 256。
+        return Math.max(256F, SkyRailwaySupport.buildHeight() - 64F);
     }
 
     @Override

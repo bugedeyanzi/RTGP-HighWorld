@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.block.BlockPlanks.EnumType;
 import net.minecraft.block.state.IBlockState;
@@ -98,7 +98,7 @@ public class DecoShrub extends DecoBase {
             for (int i = 0; i < loopCount; i++) {
 
                 final BlockPos pos = rtgWorld.world().getHeight(getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16)));
-                if (pos.getY() >= this.minY && pos.getY() <= this.maxY) {
+                if (pos.getY() >= SkyRailwaySupport.scaleY(this.minY) && pos.getY() <= SkyRailwaySupport.scaleY(this.maxY)) {
 
                     if (this.notEqualsZeroChance > 1) {
                         if (rand.nextInt(this.notEqualsZeroChance) != 0) {
@@ -207,7 +207,7 @@ public class DecoShrub extends DecoBase {
 
     public DecoShrub setMaxY(int maxY) {
 
-        this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
+        this.maxY = maxY;
         return this;
     }
 

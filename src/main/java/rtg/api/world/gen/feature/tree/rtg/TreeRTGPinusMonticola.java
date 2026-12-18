@@ -1,6 +1,6 @@
 package rtg.api.world.gen.feature.tree.rtg;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import java.util.Random;
 
@@ -72,7 +72,7 @@ public class TreeRTGPinusMonticola extends TreeRTG {
         int k1 = 2 + rand.nextInt(2);
         boolean flag = true;
 
-        if (y >= 1 && y + l + 1 <= 256) {
+        if (y >= 1 && y + l + 1 <= SkyRailwaySupport.buildHeight()) {
             int i2;
             int l3;
 
@@ -88,7 +88,7 @@ public class TreeRTGPinusMonticola extends TreeRTG {
 
                 for (i2 = x - l3; i2 <= x + l3 && flag; ++i2) {
                     for (int j2 = z - l3; j2 <= z + l3 && flag; ++j2) {
-                        if (l1 >= 0 && l1 < 256) {
+                        if (l1 >= 0 && l1 < SkyRailwaySupport.buildHeight()) {
                             BlockPos pos2 = new BlockPos(new BlockPos(i2, l1, j2));
                             flag = this.isReplaceable(world, pos2);
                         }
@@ -107,7 +107,7 @@ public class TreeRTGPinusMonticola extends TreeRTG {
                 IBlockState block1 = world.getBlockState(pos3);
 
                 boolean isSoil = block1.getBlock().canSustainPlant(block1, world, pos3, EnumFacing.UP, (IPlantable) Blocks.SAPLING);
-                if (isSoil && y < HighWorldSupport.buildHeight() - l - 1) {
+                if (isSoil && y < SkyRailwaySupport.buildHeight() - l - 1) {
                     block1.getBlock().onPlantGrow(block1, world, pos3.down(), pos3);
                     l3 = rand.nextInt(2);
                     i2 = 1;

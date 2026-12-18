@@ -12,6 +12,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenerator;
 
+import rtg.world.gen.SkyRailwaySupport;
+
 
 public class WorldGenVinesRTG extends WorldGenerator {
 
@@ -25,7 +27,7 @@ public class WorldGenVinesRTG extends WorldGenerator {
     public WorldGenVinesRTG() {
 
         this.vineBlock = Blocks.VINE;
-        this.setMaxY(254);
+        this.setMaxY(SkyRailwaySupport.scaleY(254));
         this.propNorth = BlockVine.NORTH;
         this.propEast = BlockVine.EAST;
         this.propSouth = BlockVine.SOUTH;

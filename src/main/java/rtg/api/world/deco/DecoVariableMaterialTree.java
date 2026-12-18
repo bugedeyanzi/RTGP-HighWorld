@@ -1,5 +1,7 @@
 package rtg.api.world.deco;
 
+import rtg.world.gen.SkyRailwaySupport;
+
 /*
  * Author @Zeno410
  * This class chooses a birch, oak, or spruce tree using the materials picker and then calls the appropriate variable tre
@@ -114,7 +116,7 @@ public class DecoVariableMaterialTree extends DecoTree {
             		throw new RuntimeException();
             	}
                 int y = rtgWorld.world().getHeight(pos).getY();
-                if (y <= this.maxY && y >= this.minY && isValidTreeCondition(noise, rand)) {
+                if (y <= SkyRailwaySupport.scaleY(this.maxY) && y >= SkyRailwaySupport.scaleY(this.minY) && isValidTreeCondition(noise, rand)) {
 
                     // If we're in a village, check to make sure the tree has extra room to grow to avoid corrupting the village.
                     if (hasVillage) {

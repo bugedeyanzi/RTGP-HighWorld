@@ -43,7 +43,7 @@
 >
 > | | |
 > |---|---|
-> | 下载 | **[RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar](https://github.com/bugedeyanzi/RTGP-SkyRailway/releases/download/0.3.0/RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar)** · 2,389,754 字节 · 点一下直接下，无需登录 · 带古道网络，未实机测试 |
+> | 下载 | **[RTGP-SkyRailway-1.12.2-9.1.0-0.3.1.jar](https://github.com/bugedeyanzi/RTGP-SkyRailway/releases/download/0.3.1/RTGP-SkyRailway-1.12.2-9.1.0-0.3.1.jar)** · 2,389,909 字节 · 点一下直接下，无需登录 · 带古道网络，未实机测试 |
 > | 编译 | ✅ 通过（GitHub Actions，BUILD SUCCESSFUL） |
 > | 实机测试 | ❌ **尚未进行** |
 > | 代码审查 | ❌ 未做 |
@@ -110,7 +110,7 @@ max_world_y ∈ [256, 512]
 
 本项目是直接改 RTG 源码，不是运行时补丁。全部扩展逻辑集中在**一个新的文件**里：
 
-`rtg/world/gen/HighWorldSupport.java`
+`rtg/world/gen/SkyRailwaySupport.java`
 
 三段式：
 
@@ -134,7 +134,7 @@ max_world_y ∈ [256, 512]
 扩展段（256 以上）的**洞穴**走的是另一套：
 
 原版 `MapGenCaves` 的 `addTunnel` / `addRoom` 全部把方块写进 `ChunkPrimer`，够不到 256 以上，
-没法直接复用。所以 256 以上用一个独立的三维噪声雕刻器（`HighWorldCaves`）：
+没法直接复用。所以 256 以上用一个独立的三维噪声雕刻器（`SkyRailwayCaves`）：
 两条互相独立的噪声场同时接近各自的零值面时挖空，得到的就是蜿蜒的管状通道。
 
 | 参数 | 默认 | 含义 |
@@ -195,7 +195,7 @@ modid 都是 `rtg`，不能共存。
 
 ### 3. 放 jar
 
-`RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar` 放进 `mods`。
+`RTGP-SkyRailway-1.12.2-9.1.0-0.3.1.jar` 放进 `mods`。
 
 > Cleanroom 0.7.0 及以后**无法启用此 mod**（日志打 4 行说明，游戏照常运行，不崩）。支持范围见最上面。
 
@@ -386,7 +386,7 @@ max_world_y in [256, 512]
 must be written into chunk sections directly via `ExtendedChunkAPI.setBlockState()`.
 
 This project modifies RTG's source rather than patching at runtime. All extension logic lives in
-**one new file**: `rtg/world/gen/HighWorldSupport.java`.
+**one new file**: `rtg/world/gen/SkyRailwaySupport.java`.
 
 Three stages:
 
@@ -413,7 +413,7 @@ Four details that matter:
 
 Vanilla `MapGenCaves` writes through `ChunkPrimer` in `addTunnel` / `addRoom`, so it physically
 cannot reach above 255 and cannot be reused. The extended band therefore uses a separate 3D-noise
-carver (`HighWorldCaves`): a block is carved out when two independent noise fields both sit close
+carver (`SkyRailwayCaves`): a block is carved out when two independent noise fields both sit close
 to their own zero isosurface, which yields winding tube-like tunnels.
 
 | Property | Default | Meaning |
@@ -478,7 +478,7 @@ Same modid (`rtg`); they cannot coexist.
 
 ### 3. Drop the jar in
 
-`RTGP-SkyRailway-1.12.2-9.1.0-0.3.0.jar` goes into `mods`.
+`RTGP-SkyRailway-1.12.2-9.1.0-0.3.1.jar` goes into `mods`.
 
 > On Cleanroom 0.7.0 or newer this mod **cannot be enabled** (it prints 4 log lines and the game keeps running - no crash). See the supported-versions block at the top.
 

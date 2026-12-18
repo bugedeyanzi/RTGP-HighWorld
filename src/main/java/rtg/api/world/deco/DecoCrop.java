@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -56,7 +56,7 @@ public class DecoCrop extends DecoBase {
             for (int i = 0; i < this.strengthFactor; ++i) {
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y = rtgWorld.world().getHeight(pos).getY();
-                if (y >= this.minY && y <= this.maxY) {
+                if (y >= SkyRailwaySupport.scaleY(this.minY) && y <= SkyRailwaySupport.scaleY(this.maxY)) {
                     new WorldGenCrops(type, size, density, height, water)
                         .generate(rtgWorld.world(), rand, pos.up(y));
                 }
@@ -137,7 +137,7 @@ public class DecoCrop extends DecoBase {
 
     public DecoCrop setMaxY(int maxY) {
 
-        this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
+        this.maxY = maxY;
         return this;
     }
 

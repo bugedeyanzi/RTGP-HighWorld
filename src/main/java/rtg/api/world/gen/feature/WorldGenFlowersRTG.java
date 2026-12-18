@@ -1,6 +1,6 @@
 package rtg.api.world.gen.feature;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import com.google.common.collect.Iterables;
 import net.minecraft.block.BlockFlower;
@@ -36,7 +36,7 @@ public class WorldGenFlowersRTG extends WorldGenerator {
         IBlockState flower = BlockUtil.getStateFlower(Iterables.get(this.flowers, new Random().nextInt(this.flowers.size())));
         BlockFlower block = (BlockFlower) flower.getBlock();
 
-        if (world.isAirBlock(pos) && pos.getY() < HighWorldSupport.buildHeight() && block.canPlaceBlockAt(world, pos) && block.canBlockStay(world, pos, flower)) {
+        if (world.isAirBlock(pos) && pos.getY() < SkyRailwaySupport.buildHeight() && block.canPlaceBlockAt(world, pos) && block.canBlockStay(world, pos, flower)) {
             world.setBlockState(pos, flower, 2);
             return true;
         }

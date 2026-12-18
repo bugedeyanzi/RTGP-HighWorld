@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -54,7 +54,7 @@ public class DecoBoulder extends DecoBase {
             // NEXT_INT 分支的采样范围被 decoSampleRange 扩大，循环次数要按比例补回；
             // GET_HEIGHT_VALUE 分支的 y 直接来自地形高度，密度本来就不受影响，补了反而会过量生成。
             final int loops = (this.heightType == HeightType.NEXT_INT)
-                ? HighWorldSupport.decoLoops((int) Math.ceil(this.strengthFactor), this.minY, this.maxY)
+                ? SkyRailwaySupport.decoLoops((int) Math.ceil(this.strengthFactor), this.minY, this.maxY)
                 : (int) Math.ceil(this.strengthFactor);
             for (int i = 0; i < loops; ++i) {
 
@@ -63,7 +63,7 @@ public class DecoBoulder extends DecoBase {
 
                 switch (this.heightType) {
                     case NEXT_INT:
-                        y = getRangedRandom(rand, this.minY, HighWorldSupport.decoSampleRange(this.maxY));
+                        y = getRangedRandom(rand, SkyRailwaySupport.scaleY(this.minY), SkyRailwaySupport.decoSampleRange(this.maxY));
                         break;
                     case GET_HEIGHT_VALUE:
                     default:
@@ -71,7 +71,7 @@ public class DecoBoulder extends DecoBase {
                         break;
                 }
 
-                if (y >= this.minY && y <= HighWorldSupport.decoMaxY() && rand.nextInt(this.chance) == 0) {
+                if (y >= SkyRailwaySupport.scaleY(this.minY) && y <= SkyRailwaySupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
 
                     // If we're in a village, check to make sure the boulder has extra room to grow to avoid corrupting the village.
                     if (!hasVillage || BlockUtil.checkAreaMaterials(MatchType.ALL_IGNORE_REPLACEABLE, rtgWorld.world(), pos.up(y), 2)) {

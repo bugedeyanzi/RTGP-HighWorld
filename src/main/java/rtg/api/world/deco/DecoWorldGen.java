@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -61,7 +61,7 @@ public class DecoWorldGen extends DecoBase {
             final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
             int y = rtgWorld.world().getHeight(pos).getY();
 
-            if (y >= this.minY && y <= this.maxY && rand.nextInt(this.chance) == 0) {
+            if (y >= SkyRailwaySupport.scaleY(this.minY) && y <= SkyRailwaySupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
             	Block block1 = rtgWorld.world().getBlockState(pos.up(y).down()).getBlock();
             	if (block1.equals(Blocks.LEAVES)) y--;
             	block1 = rtgWorld.world().getBlockState(pos.up(y).down()).getBlock();
@@ -123,7 +123,7 @@ public class DecoWorldGen extends DecoBase {
     }
 
     public DecoWorldGen setMaxY(int maxY) {
-        this.maxY = Math.max(maxY, HighWorldSupport.decoMaxY());
+        this.maxY = maxY;
         return this;
     }
 }

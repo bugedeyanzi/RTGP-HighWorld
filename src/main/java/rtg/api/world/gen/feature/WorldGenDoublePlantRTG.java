@@ -8,7 +8,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenDoublePlant;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 
 /**
@@ -42,7 +42,7 @@ public class WorldGenDoublePlantRTG extends WorldGenDoublePlant {
     public boolean generate(final World world, final Random rand, final BlockPos pos) {
 
         boolean placed = false;
-        final int ceiling = HighWorldSupport.buildHeight();
+        final int ceiling = SkyRailwaySupport.buildHeight();
 
         for (int i = 0; i < 64; ++i) {
 

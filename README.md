@@ -110,7 +110,7 @@ max_world_y ∈ [256, 512]
 
 本项目是直接改 RTG 源码，不是运行时补丁。全部扩展逻辑集中在**一个新的文件**里：
 
-`rtg/world/gen/HighWorldSupport.java`
+`rtg/world/gen/SkyRailwaySupport.java`
 
 三段式：
 
@@ -134,7 +134,7 @@ max_world_y ∈ [256, 512]
 扩展段（256 以上）的**洞穴**走的是另一套：
 
 原版 `MapGenCaves` 的 `addTunnel` / `addRoom` 全部把方块写进 `ChunkPrimer`，够不到 256 以上，
-没法直接复用。所以 256 以上用一个独立的三维噪声雕刻器（`HighWorldCaves`）：
+没法直接复用。所以 256 以上用一个独立的三维噪声雕刻器（`SkyRailwayCaves`）：
 两条互相独立的噪声场同时接近各自的零值面时挖空，得到的就是蜿蜒的管状通道。
 
 | 参数 | 默认 | 含义 |
@@ -386,7 +386,7 @@ max_world_y in [256, 512]
 must be written into chunk sections directly via `ExtendedChunkAPI.setBlockState()`.
 
 This project modifies RTG's source rather than patching at runtime. All extension logic lives in
-**one new file**: `rtg/world/gen/HighWorldSupport.java`.
+**one new file**: `rtg/world/gen/SkyRailwaySupport.java`.
 
 Three stages:
 
@@ -413,7 +413,7 @@ Four details that matter:
 
 Vanilla `MapGenCaves` writes through `ChunkPrimer` in `addTunnel` / `addRoom`, so it physically
 cannot reach above 255 and cannot be reused. The extended band therefore uses a separate 3D-noise
-carver (`HighWorldCaves`): a block is carved out when two independent noise fields both sit close
+carver (`SkyRailwayCaves`): a block is carved out when two independent noise fields both sit close
 to their own zero isosurface, which yields winding tube-like tunnels.
 
 | Property | Default | Meaning |

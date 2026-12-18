@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1 —— 类名/文件名跟随新名字
+
+- 更名后还留着旧名字的类与文件一起改掉：
+  - `rtg/world/gen/HighWorldSupport.java` → `SkyRailwaySupport.java`（类 `HighWorldSupport` → `SkyRailwaySupport`）
+  - `rtg/world/gen/HighWorldCaves.java` → `SkyRailwayCaves.java`（类 `HighWorldCaves` → `SkyRailwayCaves`）
+  - 35 个引用这两个类的 Java 文件同步改名
+- `settings.gradle.kts`：`rootProject.name` 从 `RTGP-HighWorld` 改成 `RTGP-SkyRailway`
+- 注释与日志字符串里的 `RTGP-HighWorld` 改成 `RTGP-SkyRailway`
+- README / PATCH.md 里的 `HighWorldSupport` / `HighWorldCaves` 全部同步
+- 没改的：`rtg.highworld.*` 这几个 JVM 参数名（`-Drtg.highworld.anchor` 等）—— 它们是给玩家用的参数名，不是文件名；要改的话得连 README 一起改
+- 版本号 9.1.0-0.3.0 → 9.1.0-0.3.1
+
 ## 0.3.0 —— 更名 RTGP-SkyRailway + 运行环境闸门
 
 ### 更名

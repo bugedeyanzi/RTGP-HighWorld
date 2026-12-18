@@ -124,9 +124,9 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
 
         // HighWorld: 启用扩展高度时用放大后的高度副本。
         // 必须复制而不是就地改 —— landscape 会被 RTG 缓存，就地改会随缓存命中重复放大。
-        final boolean highWorld = HighWorldSupport.isActive(this.world);
+        final boolean highWorld = SkyRailwaySupport.isActive(this.world);
         final float[] highNoise = highWorld
-            ? HighWorldSupport.scaledCopy(landscape.noise)
+            ? SkyRailwaySupport.scaledCopy(landscape.noise)
             : landscape.noise;
 
         generateTerrain(primer, highNoise);
@@ -209,8 +209,8 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         // HighWorld: 先把 256 以上补出来，再统一算一次天光与高度图。
         // 顺序不能反 —— 洞穴是在 fillExtended 里挖的，天光必须在挖完之后算。
         if (highWorld) {
-            HighWorldSupport.fillExtended(chunk, highNoise, landscape.biome,
-                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-HighWorld");
+            SkyRailwaySupport.fillExtended(chunk, highNoise, landscape.biome,
+                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-SkyRailway");
         }
 
         chunk.generateSkylightMap();

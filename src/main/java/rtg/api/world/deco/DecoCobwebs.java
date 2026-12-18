@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -51,12 +51,12 @@ public class DecoCobwebs extends DecoBase {
     public void generate(final IRealisticBiome biome, final RTGWorld rtgWorld, final Random rand, final ChunkPos chunkPos, final float river, final boolean hasVillage, ChunkInfo chunkInot) {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.CUSTOM)) {
-            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
-            final int loops = HighWorldSupport.decoLoops((int) Math.ceil(this.strengthFactor), this.minY, this.maxY);
+            final int sampleRange = SkyRailwaySupport.decoSampleRange(this.maxY);
+            final int loops = SkyRailwaySupport.decoLoops((int) Math.ceil(this.strengthFactor), this.minY, this.maxY);
             for (int i = 0; i < loops; ++i) {
                 if (rand.nextInt(this.chance) == 0) {
                     new WorldGenBlock(WEB, AIR, this.adjacentBlock, this.minAdjacents)
-                        .generate(rtgWorld.world(), rand, getOffsetPos(chunkPos).add(rand.nextInt(16), getRangedRandom(rand, HighWorldSupport.scaleY(this.minY), sampleRange), rand.nextInt(16)));
+                        .generate(rtgWorld.world(), rand, getOffsetPos(chunkPos).add(rand.nextInt(16), getRangedRandom(rand, SkyRailwaySupport.scaleY(this.minY), sampleRange), rand.nextInt(16)));
                 }
             }
         }

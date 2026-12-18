@@ -6,7 +6,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import rtg.world.gen.ChunkGeneratorRTG;
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 
 /**
@@ -40,7 +40,7 @@ public final class RoadBuilder {
         }
 
         final int half = Math.max(0, RoadConfig.width() / 2);
-        final int maxY = HighWorldSupport.buildHeight() - 1;
+        final int maxY = SkyRailwaySupport.buildHeight() - 1;
 
         for (int i = 0; i < samples; i++) {
             final double t = i / (double) (samples - 1);
@@ -86,7 +86,7 @@ public final class RoadBuilder {
                                     final boolean slab, final boolean pillar,
                                     final int half, final int dx, final int dz) {
 
-        final int maxY = HighWorldSupport.buildHeight() - 1;
+        final int maxY = SkyRailwaySupport.buildHeight() - 1;
         if (y < 3 || y > maxY - 4) {
             return;
         }

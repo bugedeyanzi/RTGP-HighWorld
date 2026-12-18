@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -61,8 +61,8 @@ public class DecoPumpkin extends DecoBase {
                     break;
             }
 
-            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.maxY);
-            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
+            final int loopCount = SkyRailwaySupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.maxY);
+            final int sampleRange = SkyRailwaySupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount; i++) {
                 if (rand.nextInt(this.chance) == 0) {
                     final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), rand.nextInt(sampleRange), rand.nextInt(16));

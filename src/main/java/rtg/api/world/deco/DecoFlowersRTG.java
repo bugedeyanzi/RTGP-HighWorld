@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
@@ -87,15 +87,15 @@ public class DecoFlowersRTG extends DecoBase {
             final int baseLoops = (this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops;
             final int loopCount = (this.heightType == HeightType.GET_HEIGHT_VALUE)
                 ? baseLoops
-                : HighWorldSupport.decoLoops(baseLoops, this.minY, this.maxY);
-            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
+                : SkyRailwaySupport.decoLoops(baseLoops, this.minY, this.maxY);
+            final int sampleRange = SkyRailwaySupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount * 16; i++) {
                 BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
 
                 int y;
                 switch (this.heightType) {
                     case NEXT_INT:
-                        y = getRangedRandom(rand, HighWorldSupport.scaleY(this.minY), sampleRange);
+                        y = getRangedRandom(rand, SkyRailwaySupport.scaleY(this.minY), sampleRange);
                         break;
 
                     case GET_HEIGHT_VALUE:

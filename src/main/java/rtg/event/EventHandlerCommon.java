@@ -195,7 +195,7 @@ public final class EventHandlerCommon
     	// HighWorld: 原版这里硬编码 255 起、且 255 是实心就直接返回。
     	// 扩展高度下 255 多半是山体内部，整个补丁等于失效，所以改成从真实地表往下扫。
     	int top = chunk.getHeightValue(x, z);
-    	int limit = rtg.world.gen.HighWorldSupport.buildHeight() - 1;
+    	int limit = rtg.world.gen.SkyRailwaySupport.buildHeight() - 1;
     	if (top > limit) top = limit;
     	if (top < 52) top = 52;
     	if (chunk.getBlockState(x, top, z).getBlock() != Blocks.AIR) return;

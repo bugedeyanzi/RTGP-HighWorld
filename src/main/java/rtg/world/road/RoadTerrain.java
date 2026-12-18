@@ -8,7 +8,7 @@ import net.minecraft.world.World;
 
 import rtg.world.gen.ChunkGeneratorRTG;
 import rtg.world.gen.ChunkLandscape;
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 
 /**
@@ -66,8 +66,8 @@ public final class RoadTerrain {
         if (column == null) {
             final ChunkLandscape landscape =
                 generator.getLandscape(world.getBiomeProvider(), new ChunkPos(chunkX, chunkZ));
-            column = HighWorldSupport.isActive(world)
-                ? HighWorldSupport.scaledCopy(landscape.noise)
+            column = SkyRailwaySupport.isActive(world)
+                ? SkyRailwaySupport.scaledCopy(landscape.noise)
                 : landscape.noise;
             CACHE.put(k, column);
         }

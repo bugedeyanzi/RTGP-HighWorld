@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import java.util.Random;
 
@@ -65,7 +65,7 @@ public class DecoVariableFallenTree extends DecoBase {
                 BlockPos pos = offsetpos.add(rand.nextInt(16), 0, rand.nextInt(16));
                 pos = pos.up(rtgWorld.world().getHeight(pos).getY());
 
-                if (pos.getY() <= HighWorldSupport.scaleY(this.maxY)) {
+                if (pos.getY() <= SkyRailwaySupport.scaleY(this.maxY)) {
 
                     // If we're in a village, check to make sure the log has extra room to grow to avoid corrupting the village.
                     if (hasVillage) {

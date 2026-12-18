@@ -53,7 +53,7 @@ import rtg.api.util.noise.SimplexNoise;
  *   <li>{@code -Drtg.highworld.caveScaleY=0.10} 垂直方向弯曲程度</li>
  * </ul>
  */
-public final class HighWorldCaves {
+public final class SkyRailwayCaves {
 
     /** 洞的半径阈值。越大洞越粗；≤ 0 直接关闭。 */
     private static final double WIDTH =
@@ -84,7 +84,7 @@ public final class HighWorldCaves {
      */
     private static final int CAVE_FLOOR_Y = 200;
 
-    private HighWorldCaves() {
+    private SkyRailwayCaves() {
     }
 
     /**
@@ -104,7 +104,7 @@ public final class HighWorldCaves {
         }
 
         final int maxY = WorldHeightAPI.getMaxY();
-        if (maxY <= HighWorldSupport.VANILLA_MAX_Y) {
+        if (maxY <= SkyRailwaySupport.VANILLA_MAX_Y) {
             return;
         }
 

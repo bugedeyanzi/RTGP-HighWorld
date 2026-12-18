@@ -21,7 +21,7 @@ import rtg.api.world.RTGWorld;
 import rtg.api.world.biome.IRealisticBiome;
 import rtg.api.world.biome.RealisticBiomeBase;
 import rtg.api.world.gen.feature.WorldGenVinesRTG;
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 /**
  * @author WhichOnesPink
@@ -80,7 +80,7 @@ public class DecoLeafVines extends DecoBase {
             if (true) {//(
             	//TerrainGen.decorate(rtgWorld.world(), rand, new BlockPos(worldX, 0, worldZ), GRASS)) {
 
-                this.worldGenerator = new WorldGenVinesRTG(this.vineBlock, HighWorldSupport.scaleY(this.maxY), this.propNorth, this.propEast, this.propSouth, this.propWest);
+                this.worldGenerator = new WorldGenVinesRTG(this.vineBlock, SkyRailwaySupport.scaleY(this.maxY), this.propNorth, this.propEast, this.propSouth, this.propWest);
 
                 this.setLoops((this.strengthFactor > 0f) ? (int) (this.strengthFactor * loops) : this.loops);
                 for (int i = 0; i < this.loops; i++) {
@@ -204,7 +204,7 @@ public class DecoLeafVines extends DecoBase {
 
             if (true ) {//if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos.getBlock(0,64,0), GRASS)) {
 
-                this.worldGenerator = new WorldGenVinesRTG(this.vineBlock, HighWorldSupport.scaleY(this.maxY), this.propNorth, this.propEast, this.propSouth, this.propWest);
+                this.worldGenerator = new WorldGenVinesRTG(this.vineBlock, SkyRailwaySupport.scaleY(this.maxY), this.propNorth, this.propEast, this.propSouth, this.propWest);
 
                 this.setLoops((this.strengthFactor > 0f) ? (int) (this.strengthFactor) : this.loops);
                 for (int i = 0; i < this.loops; i++) {

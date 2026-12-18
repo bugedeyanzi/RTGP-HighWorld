@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import java.util.Random;
 
@@ -109,7 +109,7 @@ public class DecoVariableAcacia extends DecoVariableTree {
             while (treesRemaining.notDone()) {
                 final BlockPos pos = offsetPos.add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y = rtgWorld.world().getHeight(pos).getY();
-                if (y <= HighWorldSupport.scaleY(this.maxY) && y >= HighWorldSupport.scaleY(this.minY) && isValidTreeCondition(noise, rand)) {
+                if (y <= SkyRailwaySupport.scaleY(this.maxY) && y >= SkyRailwaySupport.scaleY(this.minY) && isValidTreeCondition(noise, rand)) {
 
                     // If we're in a village, check to make sure the tree has extra room to grow to avoid corrupting the village.
                     if (hasVillage) {

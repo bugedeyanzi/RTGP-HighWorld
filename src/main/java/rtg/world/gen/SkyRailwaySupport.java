@@ -17,7 +17,7 @@ import rtg.api.world.biome.IRealisticBiome;
 
 
 /**
- * RTGP-HighWorld —— 把 RTG 的地形延伸到原版 256 格以上。
+ * RTGP-SkyRailway —— 把 RTG 的地形延伸到原版 256 格以上。
  *
  * <h2>三段式</h2>
  * <ol>
@@ -46,7 +46,7 @@ import rtg.api.world.biome.IRealisticBiome;
  * 把峰值压到 220 上下，永远不会越界。若把 scale 调回 2.8，阈值降到 200.5，
  * 超过这个高度的山顶就会被削平成 447 的台地。
  */
-public final class HighWorldSupport {
+public final class SkyRailwaySupport {
 
     /** 原版高度上限。 */
     public static final int VANILLA_MAX_Y = 256;
@@ -56,7 +56,7 @@ public final class HighWorldSupport {
     private static final float SCALE =
         Float.parseFloat(System.getProperty("rtg.highworld.scale", "2.0"));
 
-    private HighWorldSupport() {
+    private SkyRailwaySupport() {
     }
 
     /** 该世界是否启用了扩展高度。 */
@@ -267,7 +267,7 @@ public final class HighWorldSupport {
 
         // 扩展段的洞穴：RTG 自己的洞穴只能雕 ChunkPrimer（0..255），这一段要另起一套。
         // 必须在 generateSkylightMap 之前挖，否则天光/高度图算的是没挖的空心山体。
-        HighWorldCaves.carve(chunk, noise, seed, skyLight, logger);
+        SkyRailwayCaves.carve(chunk, noise, seed, skyLight, logger);
 
         // 注意：这里不调 generateSkylightMap()。
         // 调用方必须在 fillExtended 之后调用一次，否则在扩展高度下会白跑两遍天光计算

@@ -1,6 +1,6 @@
 package rtg.api.world.deco;
 
-import rtg.world.gen.HighWorldSupport;
+import rtg.world.gen.SkyRailwaySupport;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -43,12 +43,12 @@ public class DecoDeadBush extends DecoBase {
 
         if (TerrainGen.decorate(rtgWorld.world(), rand, chunkPos, Decorate.EventType.DEAD_BUSH)) {
 
-            final int loopCount = HighWorldSupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.maxY);
-            final int sampleRange = HighWorldSupport.decoSampleRange(this.maxY);
+            final int loopCount = SkyRailwaySupport.decoLoops((this.strengthFactor > 0f) ? (int) Math.ceil(this.strengthFactor) : this.loops, this.maxY);
+            final int sampleRange = SkyRailwaySupport.decoSampleRange(this.maxY);
             for (int i = 0; i < loopCount; i++) {
                 final BlockPos pos = getOffsetPos(chunkPos).add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y = rand.nextInt(sampleRange);
-                if (y <= HighWorldSupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
+                if (y <= SkyRailwaySupport.scaleY(this.maxY) && rand.nextInt(this.chance) == 0) {
                     new WorldGenDeadBush().generate(rtgWorld.world(), rand, pos.up(y));
                 }
             }

@@ -139,6 +139,10 @@ public abstract class TreeRTG extends AbstractTreeRTG {
     }
     
     public void doVariableGenerate(Random rand, ChunkInfo chunkInfo, BlockPos column, int y, TreeDensityLimiter treesRemaining) {
+		if (y + this.getTrunkSize() + this.getCrownSize() >= rtg.world.gen.SkyRailwaySupport.buildHeight()) {
+			treesRemaining.occupy(0.3f);
+			return;
+		}
 		float neededSpace = estimatedSize();
 		if (treesRemaining.test(neededSpace, rand)) {
 			boolean success = generate(chunkInfo.world(), rand, column.up(y));

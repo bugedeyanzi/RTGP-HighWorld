@@ -56,7 +56,7 @@ public class DecoCobwebs extends DecoBase {
             for (int i = 0; i < loops; ++i) {
                 if (rand.nextInt(this.chance) == 0) {
                     new WorldGenBlock(WEB, AIR, this.adjacentBlock, this.minAdjacents)
-                        .generate(rtgWorld.world(), rand, getOffsetPos(chunkPos).add(rand.nextInt(16), getRangedRandom(rand, SkyRailwaySupport.scaleY(this.minY), sampleRange), rand.nextInt(16)));
+                        .generate(rtgWorld.world(), rand, getOffsetPos(chunkPos).add(rand.nextInt(16), getRangedRandom(rand, this.minY, sampleRange), rand.nextInt(16)));
                 }
             }
         }

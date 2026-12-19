@@ -154,7 +154,6 @@ abstract public class DecoVariableTree extends DecoTree {
 
         	if ((int)loopCount != event.getModifiedAmount()) {
                 loopCount = event.getModifiedAmount();
-                throw new RuntimeException();
         	}
             if (loopCount <=0 ) { return; }
 
@@ -197,11 +196,12 @@ abstract public class DecoVariableTree extends DecoTree {
 		averageHeightIndex += averageHeightSqrt;
 		// a little tree to tree variability. Math is different from noise math because noises are [-1,1] and randoms [0,1]
 		float actualHeightIndex = averageHeightIndex + rand.nextFloat()*localHeightSqrtVariability*2f - localHeightSqrtVariability;
-		// shrink down if high
-		if (y>70) {
-			actualHeightIndex -= ((float)(y-70))/20f;
+		// shrink down if high —— 70 / 20 是按 256 世界调的经验值，先逆变换回原版高度再用
+		final float baseY = SkyRailwaySupport.unscaleY(y);
+		if (baseY > 70f) {
+			actualHeightIndex -= (baseY - 70f) / 20f;
 			// no negatives!
-			if (averageHeightIndex <0) {
+			if (actualHeightIndex < 0f) {
 				treesRemaining.occupy(0.3f);// use up a little to avoid infinite loops
 				return;  //too small, no tree generated.
 			}

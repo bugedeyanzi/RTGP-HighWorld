@@ -95,7 +95,7 @@ public class DecoFlowersRTG extends DecoBase {
                 int y;
                 switch (this.heightType) {
                     case NEXT_INT:
-                        y = getRangedRandom(rand, SkyRailwaySupport.scaleY(this.minY), sampleRange);
+                        y = getRangedRandom(rand, this.minY, sampleRange);
                         break;
 
                     case GET_HEIGHT_VALUE:

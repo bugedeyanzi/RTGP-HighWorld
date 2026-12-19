@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.0 —— 0.4.1 代码审查修复（B1-B4 / M1-M11）
+
+来源：`RTGP-SkyRailway-0.4.1-代码审查.md`
+
+- **B1** `MapGenCavesRTG`：`caveChance` / `caveDensity` 为 0 时 `rand.nextInt(0)` 必崩 —— 护栏变量终于用上了（`densityBase`、`chance`），构造器也先钳到 ≥1。
+- **B2** `DecoVariableTree`：删掉 `throw new RuntimeException()` 调试残留。
+- **B3** `WoodlandMansionRTG`：选址改回未放大的噪声（primer 只到 255），放置时 `scaleY(lowestY)` 换算；`isValid` 加 `boundingBox.maxY < buildHeight()`。
+- **B4** `DecoVariableTree` / `TreeRTGResizable`：新增 `SkyRailwaySupport.unscaleY()`；高度惩罚公式先逆变换回 256 世界尺度，且负值判断改成判 `actualHeightIndex`。
+- **M1** `LimitedBiomeDecorator`：`getY() * 2` / `+ 32` 全部 `clampY` 到 `buildHeight() - 1`。
+- **M2** 雪线阈值统一：`fillExtended` 增加 `snowTemp` 参数，调用方传 `settings.getClampedSnowLayerTemp()`。
+- **M3** `fillExtended` 取 255/254 表层时加 `isNormalCube()` 检查（雪片不再冒充 top/filler）。
+- **M4** `DecoTreeSet` 的 `if (true)` 换成 `y + 32 < buildHeight()`。
+- **M5** `TreeRTG.doVariableGenerate` / `TreeRTGResizable.doVariableGenerate` 加 Y 上界闸门。
+- **M6** `DecoFlowersRTG` / `DecoCobwebs` / `DecoBoulder`：采样下界不再 `scaleY(minY)`，用原 `minY`。
+- **M7** `scaledCopy` 钳到 `WorldHeightAPI.getMaxY() - 1`。
+- **M8** `LatePopulatingChunk.populateAllNeeded` 的 depth 用 try/finally 还回去。
+- **M9** `trySetIntBiomeArray` 反射方法缓存（不再每区块 getMethod / 异常试错）。
+- **M10** `growSections` 的 storage 字段缓存。
+- **M11** `replaceBiomeBlocks` 直接用 `landscape.river[x*16+z]`（不再每列重算）。
+- **Nit 5** 水面/岩浆湖的 `rand.nextInt(256)` → `buildHeight()`。
+- 未修：M12-M14（构建/CI 工程化）、其余 Nit（rtgu_at.cfg、PATCH.md、System.err、catch Throwable、dungeon 256、CI 细节、jittered 群系雪判、getCloudHeight 多世界不确定）。
+- 版本号 9.1.0-0.4.1 → 9.1.0-0.5.0
+
 ## 0.4.1 —— 0.4.0 复审修复
 
 来源：`RTGP-SkyRailway-0.4.0-代码复审.md`

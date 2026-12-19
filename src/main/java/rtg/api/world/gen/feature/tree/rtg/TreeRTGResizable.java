@@ -1,5 +1,7 @@
 package rtg.api.world.gen.feature.tree.rtg;
 
+import rtg.world.gen.SkyRailwaySupport;
+
 import java.util.ArrayList;
 import java.util.Random;
 import java.util.function.Function;
@@ -61,17 +63,22 @@ public class TreeRTGResizable extends TreeRTG {
 		averageHeightIndex += averageHeightSqrt;
 		// a little tree to tree variability. Math is different from noise math because noises are [-1,1] and randoms [0,1]
 		float actualHeightIndex = averageHeightIndex + rand.nextFloat()*localHeightSqrtVariability*2f - localHeightSqrtVariability;
-		// shrink down if high
-		if (y>70) {
-			actualHeightIndex -= ((float)(y-70))/20f;
+		// shrink down if high —— 70 / 20 是按 256 世界调的经验值，先逆变换回原版高度再用
+		final float baseY = SkyRailwaySupport.unscaleY(y);
+		if (baseY > 70f) {
+			actualHeightIndex -= (baseY - 70f) / 20f;
 			// no negatives!
-			if (averageHeightIndex <0) {
+			if (actualHeightIndex < 0f) {
 				treesRemaining.occupy(0.3f);// use up a little to avoid infinite loops
 				return;  //too small, no tree generated.
 			}
 		}
 		// square for actual height
 		int actualHeight = (int)(actualHeightIndex*actualHeightIndex);
+		if (y + actualHeight >= SkyRailwaySupport.buildHeight()) {
+			treesRemaining.occupy(0.3f);
+			return;
+		}
 		// occasional smaller saplings
 		if (rand.nextFloat()<saplingChance&&actualHeight>minimumSize) {
 			actualHeight = minimumSize + rand.nextInt(actualHeight-minimumSize);

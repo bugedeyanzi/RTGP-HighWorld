@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.1 —— 0.4.0 复审修复
+
+来源：`RTGP-SkyRailway-0.4.0-代码复审.md`
+
+- **结构包围盒加 Y 区间**（新问题 1）：`insideStructure` 还要 Y 区间有交集（`y` 到 `max(y, clearTop)`）才跳过 —— 地下矿井 / 要塞上空的地面道路不再被挖出空洞，海底神殿上方的跨海桥也不会被 XZ 一刀切。
+- **包围盒按区块过滤 + 反射缓存**（新问题 2）：
+  - `getStructureBoxes(chunkX, chunkZ, margin)` 只返回与本区块外扩 32 格相交的盒子；
+  - 反射出来的 Map 字段按 Class 缓存（`STRUCTURE_MAP_FIELDS`），不再每区块 `getDeclaredFields()`；
+  - `RoadSupport` 先算 edges / spurs，两样都空就直接返回，不收集包围盒。
+- **`groundBelow` 修正**（新问题 3）：循环改成 `yy >= lowest`（真的 48 格）；找不到实心返回 -1，调用方跳过该列。
+- **`roadWidth = 1` 断路**（新问题 4）：相邻采样点之间用整数直线补点（按 y 线性插值），贝塞尔端点步长 > 1 也不再跳列。
+- **村庄支线**（新问题 5）：`reach` 计入弯道余量（× (1 + 0.4×meander)）；`spacingChunks` 下限 8；`nextInt(villageSpacing - 8)` 加 `max(1, …)`；`areBiomesViable` 挪到距离 / 长度 / 概率检查之后。
+- **藤蔓上限**（新问题 6）：`scaleY(200)` → `scaleY(this.maxY)`。
+- **结构盒获取移进 try**（新问题 7）：异常不再冒泡进区块 populate。
+- 未修：新问题 1 提到的「其它 mod 注册的结构不在 six 生成器里」；旧 #6 的 Mesa 按绝对 y 取色带、只取 254 做 filler 的视觉残留（复审「其他观察」）。
+- 版本号 9.1.0-0.4.0 → 9.1.0-0.4.1
+
 ## 0.4.0 —— 结构包围盒 / 湖泊 / 扩展段表层
 
 - **道路与结构（#2 完成）**：

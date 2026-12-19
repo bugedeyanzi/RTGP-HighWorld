@@ -48,23 +48,33 @@ public final class RoadSupport {
         }
 
         final long seed = world.getSeed();
-        // 已生成结构的包围盒：路碰到哪一列就跳过那一列（不再整块区块跳过）。
-        final List<StructureBoundingBox> structureBoxes = generator.getStructureBoxes();
 
         try {
             final List<RoadEdge> edges = RoadNetwork.edgesNear(seed, chunkX, chunkZ);
-            for (int i = 0; i < edges.size(); i++) {
-                RoadBuilder.build(world, generator, edges.get(i), chunkX, chunkZ, structureBoxes);
-            }
 
+            final List<RoadEdge> spurs;
             if (RoadConfig.villageSpurs()
                 && generator.isMapFeaturesEnabled()
                 && generator.getChunkGenSettings().useVillages) {
-                final List<RoadEdge> spurs = RoadNetwork.spursNear(seed, chunkX, chunkZ,
+                spurs = RoadNetwork.spursNear(seed, chunkX, chunkZ,
                     world.getBiomeProvider(), generator.getChunkGenSettings().villageDistance);
-                for (int i = 0; i < spurs.size(); i++) {
-                    RoadBuilder.build(world, generator, spurs.get(i), chunkX, chunkZ, structureBoxes);
-                }
+            } else {
+                spurs = java.util.Collections.emptyList();
+            }
+
+            if (edges.isEmpty() && spurs.isEmpty()) {
+                return;
+            }
+
+            // 只取本区块附近（外扩 32 格）的结构包围盒；放到 try 里，任何异常都不该拖垮世界生成。
+            final List<StructureBoundingBox> structureBoxes =
+                generator.getStructureBoxes(chunkX, chunkZ, 32);
+
+            for (int i = 0; i < edges.size(); i++) {
+                RoadBuilder.build(world, generator, edges.get(i), chunkX, chunkZ, structureBoxes);
+            }
+            for (int i = 0; i < spurs.size(); i++) {
+                RoadBuilder.build(world, generator, spurs.get(i), chunkX, chunkZ, structureBoxes);
             }
         } catch (final Throwable t) {
             // 任何一种意外都不应该让整个世界生成崩掉。

@@ -220,7 +220,7 @@ public class DecoLeafVines extends DecoBase {
 	}
 	
 	private Optional<BlockPos> findVinePlacement(World world, BlockPos start) {
-		while(start.getY() < SkyRailwaySupport.scaleY(200)) {
+		while(start.getY() < SkyRailwaySupport.scaleY(this.maxY)) {
 			IBlockState blockState = world.getBlockState(start);
 			if (blockState.getBlock().isAir(blockState, world, start)) { 
 				if (leavesAt(world,start.east())) return Optional.of(start);

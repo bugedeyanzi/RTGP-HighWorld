@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 —— 结构包围盒 / 湖泊 / 扩展段表层
+
+- **道路与结构（#2 完成）**：
+  - 不再整块跳过有村庄的区块（撤销 0.3.3 的权宜之计）；
+  - 新增 `ChunkGeneratorRTG.getStructureBoxes()`：反射读各 `MapGenStructure` 的 `structureMap`，拿村庄 / 要塞 / 神殿 / 纪念碑 / 府邸 / 矿井的 `StructureBoundingBox`；
+  - `RoadBuilder.buildColumn` 里落在包围盒的列直接跳过（不碰那一列）—— 路在结构边缘停下，不再挖房子；
+  - 湖泊等后置地形修改：`RoadBuilder` 先看数学高度那格是不是实心，不是就往下找实际地表（≤48 格），再用实际高度算 terrain / 桥；
+  - 普通填充分支的 `isAirBlock` 换成 `isAirOrLiquid`（水面 / 岩浆会被填上基础）。
+- **扩展段表层（#6 完成）**：
+  - `fillExtended` 不再用 `baseBiome().topBlock / fillerBlock`；
+  - 直接取 0..255 那段 RTG surface 已画好的 255 / 254 格（含 surface blend 与 BiomeConfig 自定义）；
+  - 取不到时回落到 `realistic.surface().getTopBlock() / getFillerBlock()`，最后才用原版群系方块。
+- 版本号 9.1.0-0.3.3 → 9.1.0-0.4.0
+
 ## 0.3.3 —— 按代码审查报告修一轮
 
 来源：`RTGP-SkyRailway-代码审查.md`（7 条，静态审查）。

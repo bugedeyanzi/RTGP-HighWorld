@@ -211,24 +211,29 @@ public final class SkyRailwaySupport {
                     h = maxY - 1;
                 }
 
-                // 上层材质：先取群系原版 top/filler，取不到就全用石头
-                IBlockState top = stone;
-                IBlockState filler = stone;
+                // 上层材质：优先用 0..255 那一段由 RTG surface 画好的表层（255 / 254 格）——
+                // 它已经考虑了 surface blend 抖动和 BiomeConfig 的自定义 top/filler。
+                // 没画出来（air 等）才回落到 RTG surface 的 getTopBlock()，最后才用原版群系方块。
+                IBlockState top = chunk.getBlockState(x, VANILLA_MAX_Y - 1, z);
+                IBlockState filler = chunk.getBlockState(x, VANILLA_MAX_Y - 2, z);
                 boolean snowy = false;
                 final IRealisticBiome realistic = biomes[x * 16 + z];
-                if (realistic != null) {
-                    final Biome biome = realistic.baseBiome();
-                    if (biome != null) {
-                        if (biome.topBlock != null) {
-                            top = biome.topBlock;
-                        }
-                        if (biome.fillerBlock != null) {
-                            filler = biome.fillerBlock;
-                        }
-                        // 高海拔那一段没有经过原版的 calcSnowHeight（它只写 ChunkPrimer），
-                        // 这里按群系温度补雪层。
-                        snowy = biome.getTemperature(new BlockPos(chunk.x * 16 + x, h, chunk.z * 16 + z)) < 0.15f;
-                    }
+                final Biome biome = realistic != null ? realistic.baseBiome() : null;
+
+                if (top == null || top.getBlock() == Blocks.AIR) {
+                    top = (realistic != null && realistic.surface() != null && realistic.surface().getTopBlock() != null)
+                        ? realistic.surface().getTopBlock()
+                        : (biome != null && biome.topBlock != null ? biome.topBlock : stone);
+                }
+                if (filler == null || filler.getBlock() == Blocks.AIR) {
+                    filler = (realistic != null && realistic.surface() != null && realistic.surface().getFillerBlock() != null)
+                        ? realistic.surface().getFillerBlock()
+                        : (biome != null && biome.fillerBlock != null ? biome.fillerBlock : stone);
+                }
+                if (biome != null) {
+                    // 高海拔那一段没有经过原版的 calcSnowHeight（它只写 ChunkPrimer），
+                    // 这里按群系温度补雪层。
+                    snowy = biome.getTemperature(new BlockPos(chunk.x * 16 + x, h, chunk.z * 16 + z)) < 0.15f;
                 }
 
                 try {

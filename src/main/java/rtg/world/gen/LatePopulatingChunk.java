@@ -98,14 +98,20 @@ public class LatePopulatingChunk extends Chunk {
     	}
     	
     	void populateAllNeeded() {
-    		if (depth++>100) throw new RuntimeException();
+    	if (depth++ > 100) {
+    		depth--;
+    		throw new RuntimeException();
+    	}
+    	try {
     		for (int dx = -2; dx <= 2; dx ++) {
     			for (int dz = -2; dz <=2; dz ++) {
     				populateIfNeeded(dx,dz);
     			}
     		}
+    	} finally {
     		depth--;
     	}
+    }
     	
     	void populateIfNeeded(final int posX, final int posZ) {
     		int centerX = center.getPos().x;

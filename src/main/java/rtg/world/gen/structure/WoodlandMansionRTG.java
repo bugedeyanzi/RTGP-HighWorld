@@ -92,10 +92,7 @@ public final class WoodlandMansionRTG extends MapGenStructure {
             Rotation rotation = Rotation.values()[rand.nextInt(Rotation.values().length)];
             ChunkPrimer chunkprimer = new ChunkPrimer();
             float[] chunkNoise = chunkGenerator.getLandscape(world.getBiomeProvider(), chunkPos).noise;// use the cache call
-            // HighWorld: landscape.noise 是放大前的高度，直接拿来选址会把府邸埋进山体里。
-            if (rtg.world.gen.SkyRailwaySupport.isActive(world)) {
-                chunkNoise = rtg.world.gen.SkyRailwaySupport.scaledCopy(chunkNoise);
-            }
+            // 选址必须喂未放大的高度：primer 只能表达 0..255（放大后的 h ≥256 会被整列填成实心石头）。
             chunkGenerator.generateTerrain(chunkprimer, chunkNoise);
 
             int i = 5;
@@ -113,12 +110,16 @@ public final class WoodlandMansionRTG extends MapGenStructure {
             if (lowestY < 63) {
                 this.isValid = false;
             } else {
-                BlockPos blockpos = new BlockPos(getChunkPosX() * 16 + 8, lowestY + 1, getChunkPosZ() * 16 + 8);
+                // 选址用的是原始（256 世界）高度，放置前换算回扩展坐标。
+                final int placedY = rtg.world.gen.SkyRailwaySupport.isActive(world)
+                    ? rtg.world.gen.SkyRailwaySupport.scaleY(lowestY) : lowestY;
+                BlockPos blockpos = new BlockPos(getChunkPosX() * 16 + 8, placedY + 1, getChunkPosZ() * 16 + 8);
                 List<WoodlandMansionPieces.MansionTemplate> list = Lists.newLinkedList();
                 WoodlandMansionPieces.generateMansion(world.getSaveHandler().getStructureTemplateManager(), blockpos, rotation, list, rand);
                 this.components.addAll(list);
                 this.updateBoundingBox();
-                this.isValid = true;
+                // 山顶放不下就不放，而不是被顶出世界截断。
+                this.isValid = this.boundingBox.maxY < rtg.world.gen.SkyRailwaySupport.buildHeight();
             }
         }
 

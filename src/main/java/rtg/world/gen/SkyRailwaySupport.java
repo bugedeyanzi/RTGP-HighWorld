@@ -110,6 +110,21 @@ public final class SkyRailwaySupport {
     }
 
     /**
+     * {@link #scaleY(int)} 的逆变换：把扩展世界里的 Y 换回 RTG 原始「256 世界」的高度。
+     * 世界没启用扩展高度时原样返回。
+     */
+    public static float unscaleY(final float y) {
+        final int max = WorldHeightAPI.getMaxY();
+        if (max <= VANILLA_MAX_Y) {
+            return y;
+        }
+        if (y <= ANCHOR) {
+            return y;
+        }
+        return ANCHOR + (y - ANCHOR) / SCALE;
+    }
+
+    /**
      * 采样范围扩大后按比例补回循环次数（从 0 开始取样的情况）。
      *
      * <p>命中概率 ∝ loops / range。range 从 255 变成 448 时，
@@ -172,9 +187,14 @@ public final class SkyRailwaySupport {
      */
     public static float[] scaledCopy(final float[] noise) {
         final float[] out = new float[noise.length];
+        final int limit = WorldHeightAPI.getMaxY() - 1;
         for (int i = 0; i < noise.length; i++) {
             final float h = noise[i];
-            out[i] = (h > ANCHOR) ? ANCHOR + (h - ANCHOR) * SCALE : h;
+            float v = (h > ANCHOR) ? ANCHOR + (h - ANCHOR) * SCALE : h;
+            if (v > limit) {
+                v = limit;
+            }
+            out[i] = v;
         }
         return out;
     }
@@ -192,7 +212,7 @@ public final class SkyRailwaySupport {
      */
     public static void fillExtended(final Chunk chunk, final float[] noise,
                                     final IRealisticBiome[] biomes, final boolean skyLight,
-                                    final long seed, final String logger) {
+                                    final long seed, final String logger, final float snowTemp) {
         final int maxY = WorldHeightAPI.getMaxY();
 
         if (!growSections(chunk, logger)) {
@@ -220,12 +240,12 @@ public final class SkyRailwaySupport {
                 final IRealisticBiome realistic = biomes[x * 16 + z];
                 final Biome biome = realistic != null ? realistic.baseBiome() : null;
 
-                if (top == null || top.getBlock() == Blocks.AIR) {
+                if (top == null || top.getBlock() == Blocks.AIR || !top.isNormalCube()) {
                     top = (realistic != null && realistic.surface() != null && realistic.surface().getTopBlock() != null)
                         ? realistic.surface().getTopBlock()
                         : (biome != null && biome.topBlock != null ? biome.topBlock : stone);
                 }
-                if (filler == null || filler.getBlock() == Blocks.AIR) {
+                if (filler == null || filler.getBlock() == Blocks.AIR || !filler.isNormalCube()) {
                     filler = (realistic != null && realistic.surface() != null && realistic.surface().getFillerBlock() != null)
                         ? realistic.surface().getFillerBlock()
                         : (biome != null && biome.fillerBlock != null ? biome.fillerBlock : stone);
@@ -233,7 +253,7 @@ public final class SkyRailwaySupport {
                 if (biome != null) {
                     // 高海拔那一段没有经过原版的 calcSnowHeight（它只写 ChunkPrimer），
                     // 这里按群系温度补雪层。
-                    snowy = biome.getTemperature(new BlockPos(chunk.x * 16 + x, h, chunk.z * 16 + z)) < 0.15f;
+                    snowy = biome.getTemperature(new BlockPos(chunk.x * 16 + x, h, chunk.z * 16 + z)) < snowTemp;
                 }
 
                 try {
@@ -303,7 +323,7 @@ public final class SkyRailwaySupport {
         }
 
         try {
-            final Field field = findStorageArrayField(chunk.getClass());
+            final Field field = storageArrayField(chunk.getClass());
             if (field == null) {
                 if (logger != null) {
                     System.err.println("[" + logger + "] 找不到 storageArrays 字段，跳过高度扩展");
@@ -319,6 +339,19 @@ public final class SkyRailwaySupport {
             }
             return false;
         }
+    }
+
+
+    private static volatile boolean storageFieldLookedUp;
+    private static Field storageArrayField;
+
+    /** 字段只按类型找一次，之后复用。 */
+    private static Field storageArrayField(final Class<?> type) {
+        if (!storageFieldLookedUp) {
+            storageArrayField = findStorageArrayField(type);
+            storageFieldLookedUp = true;
+        }
+        return storageArrayField;
     }
 
     /** 按类型找字段，不依赖混淆名。 */

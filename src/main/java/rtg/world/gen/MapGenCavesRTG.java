@@ -11,8 +11,8 @@ public class MapGenCavesRTG extends MapGenCaves {
     private final int caveChance;
 
     MapGenCavesRTG(int caveChance, int caveDensity) {
-        this.caveChance = caveChance;
-        this.caveDensity = caveDensity;
+        this.caveChance = Math.max(1, caveChance);
+        this.caveDensity = Math.max(1, caveDensity);
     }
 
     @Override
@@ -22,9 +22,10 @@ public class MapGenCavesRTG extends MapGenCaves {
         int chance = (this.caveChance < 1) ? 1 : this.caveChance;
 
         // Vanilla density = 15. HIGHER values = BIGGER caves.
-        int density = this.rand.nextInt(this.rand.nextInt(this.rand.nextInt(this.caveDensity) + 1) + 1);
+        int densityBase = (this.caveDensity < 1) ? 1 : this.caveDensity;
+        int density = this.rand.nextInt(this.rand.nextInt(this.rand.nextInt(densityBase) + 1) + 1);
 
-        if (this.rand.nextInt(this.caveChance) != 0) {
+        if (this.rand.nextInt(chance) != 0) {
             density = 0;
         }
 

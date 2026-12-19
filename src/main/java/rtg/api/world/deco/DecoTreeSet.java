@@ -112,7 +112,7 @@ public class DecoTreeSet extends AbstractDecoTree {
             while (treesRemaining.notDone()) {
                 final BlockPos pos = offsetPos.add(rand.nextInt(16), 0, rand.nextInt(16));
                 int y = rtgWorld.world().getHeight(pos).getY();
-                if (true) {
+                if (y + 32 < rtg.world.gen.SkyRailwaySupport.buildHeight()) {
 
                     // If we're in a village, check to make sure the tree has extra room to grow to avoid corrupting the village.
                     if (hasVillage) {

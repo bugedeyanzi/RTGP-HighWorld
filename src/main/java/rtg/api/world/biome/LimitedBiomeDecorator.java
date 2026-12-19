@@ -128,7 +128,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int i7 = random.nextInt(16) + 8;
             int l10 = random.nextInt(16) + 8;
-            int j14 = worldIn.getHeight(this.chunkPos.add(i7, 0, l10)).getY() + 32;
+            int j14 = clampY(worldIn.getHeight(this.chunkPos.add(i7, 0, l10)).getY() + 32);
 
             if (j14 > 0)
             {
@@ -150,7 +150,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int j7 = random.nextInt(16) + 8;
             int i11 = random.nextInt(16) + 8;
-            int k14 = worldIn.getHeight(this.chunkPos.add(j7, 0, i11)).getY() * 2;
+            int k14 = clampY(worldIn.getHeight(this.chunkPos.add(j7, 0, i11)).getY() * 2);
 
             if (k14 > 0)
             {
@@ -164,7 +164,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int k7 = random.nextInt(16) + 8;
             int j11 = random.nextInt(16) + 8;
-            int l14 = worldIn.getHeight(this.chunkPos.add(k7, 0, j11)).getY() * 2;
+            int l14 = clampY(worldIn.getHeight(this.chunkPos.add(k7, 0, j11)).getY() * 2);
 
             if (l14 > 0)
             {
@@ -178,7 +178,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int l7 = random.nextInt(16) + 8;
             int k11 = random.nextInt(16) + 8;
-            int i15 = worldIn.getHeight(this.chunkPos.add(l7, 0, k11)).getY() * 2;
+            int i15 = clampY(worldIn.getHeight(this.chunkPos.add(l7, 0, k11)).getY() * 2);
 
             if (i15 > 0)
             {
@@ -216,7 +216,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
             {
                 int j8 = random.nextInt(16) + 8;
                 int i12 = random.nextInt(16) + 8;
-                int j15 = worldIn.getHeight(this.chunkPos.add(j8, 0, i12)).getY() * 2;
+                int j15 = clampY(worldIn.getHeight(this.chunkPos.add(j8, 0, i12)).getY() * 2);
 
                 if (j15 > 0)
                 {
@@ -231,7 +231,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int i4 = random.nextInt(16) + 8;
             int k8 = random.nextInt(16) + 8;
-            int j12 = worldIn.getHeight(this.chunkPos.add(i4, 0, k8)).getY() * 2;
+            int j12 = clampY(worldIn.getHeight(this.chunkPos.add(i4, 0, k8)).getY() * 2);
 
             if (j12 > 0)
             {
@@ -244,7 +244,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int j4 = random.nextInt(16) + 8;
             int l8 = random.nextInt(16) + 8;
-            int k12 = worldIn.getHeight(this.chunkPos.add(j4, 0, l8)).getY() * 2;
+            int k12 = clampY(worldIn.getHeight(this.chunkPos.add(j4, 0, l8)).getY() * 2);
 
             if (k12 > 0)
             {
@@ -259,7 +259,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int i9 = random.nextInt(16) + 8;
             int l12 = random.nextInt(16) + 8;
-            int i16 = worldIn.getHeight(this.chunkPos.add(i9, 0, l12)).getY() * 2;
+            int i16 = clampY(worldIn.getHeight(this.chunkPos.add(i9, 0, l12)).getY() * 2);
 
             if (i16 > 0)
             {
@@ -272,7 +272,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int j9 = random.nextInt(16) + 8;
             int i13 = random.nextInt(16) + 8;
-            int j16 = worldIn.getHeight(this.chunkPos.add(j9, 0, i13)).getY() * 2;
+            int j16 = clampY(worldIn.getHeight(this.chunkPos.add(j9, 0, i13)).getY() * 2);
 
             if (j16 > 0)
             {
@@ -286,7 +286,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int i5 = random.nextInt(16) + 8;
             int k9 = random.nextInt(16) + 8;
-            int j13 = worldIn.getHeight(this.chunkPos.add(i5, 0, k9)).getY() * 2;
+            int j13 = clampY(worldIn.getHeight(this.chunkPos.add(i5, 0, k9)).getY() * 2);
 
             if (j13 > 0)
             {
@@ -300,7 +300,7 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         {
             int l9 = random.nextInt(16) + 8;
             int k13 = random.nextInt(16) + 8;
-            int l16 = worldIn.getHeight(this.chunkPos.add(l9, 0, k13)).getY() * 2;
+            int l16 = clampY(worldIn.getHeight(this.chunkPos.add(l9, 0, k13)).getY() * 2);
 
             if (l16 > 0)
             {
@@ -338,4 +338,12 @@ public class LimitedBiomeDecorator extends BiomeDecorator {
         }
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(worldIn, random, forgeChunkPos));
     }
+
+
+    /** 扩展高度下把装饰用的上限钳到世界最高可放置 Y。 */
+    private static int clampY(final int y) {
+        final int max = rtg.world.gen.SkyRailwaySupport.buildHeight() - 1;
+        return y > max ? max : y;
+    }
+
 }

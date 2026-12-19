@@ -245,7 +245,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
             }
         }
 
-        replaceBiomeBlocks(cx, cz, primer, jitteredBiomes, this.baseBiomesList, highNoise);
+        replaceBiomeBlocks(cx, cz, primer, jitteredBiomes, this.baseBiomesList, highNoise, landscape);
 
         if (this.settings.useCaves) {
             this.caveGenerator.generate(this.world, cx, cz, primer);
@@ -299,7 +299,8 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         // 顺序不能反 —— 洞穴是在 fillExtended 里挖的，天光必须在挖完之后算。
         if (highWorld) {
             SkyRailwaySupport.fillExtended(chunk, highNoise, landscape.biome,
-                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-SkyRailway");
+                this.world.provider.hasSkyLight(), this.rtgWorld.seed(), "RTGP-SkyRailway",
+                this.settings.getClampedSnowLayerTemp());
         }
 
         chunk.generateSkylightMap();
@@ -311,9 +312,27 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
      * HighWorld: 原版用 JEID/REID 的接口写 int 群系数组，但那要求编译期依赖
      * JEID / REID。这里改成反射：有就写 int 数组，没有就回退到 byte 数组。
      */
+    private static volatile boolean intBiomeArrayLookedUp;
+    private static java.lang.reflect.Method intBiomeArrayMethod;
+
     private static boolean trySetIntBiomeArray(final Chunk chunk, final int[] intBiomeArray) {
+        if (!intBiomeArrayLookedUp) {
+            synchronized (ChunkGeneratorRTG.class) {
+                if (!intBiomeArrayLookedUp) {
+                    try {
+                        intBiomeArrayMethod = chunk.getClass().getMethod("setIntBiomeArray", int[].class);
+                    } catch (final Throwable ignored) {
+                        intBiomeArrayMethod = null;
+                    }
+                    intBiomeArrayLookedUp = true;
+                }
+            }
+        }
+        final java.lang.reflect.Method m = intBiomeArrayMethod;
+        if (m == null) {
+            return false;
+        }
         try {
-            java.lang.reflect.Method m = chunk.getClass().getMethod("setIntBiomeArray", int[].class);
             m.invoke(chunk, (Object) intBiomeArray);
             return true;
         } catch (final Throwable ignored) {
@@ -345,7 +364,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         }
     }
 
-    private void replaceBiomeBlocks(int cx, int cz, ChunkPrimer primer, IRealisticBiome[] biomes, Biome[] base, float[] noise) {
+    private void replaceBiomeBlocks(int cx, int cz, ChunkPrimer primer, IRealisticBiome[] biomes, Biome[] base, float[] noise, ChunkLandscape landscape) {
 
         if (!ForgeEventFactory.onReplaceBiomeBlocks(this, cx, cz, primer, this.world)) {
             return;
@@ -359,7 +378,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
             for (int z = 0; z < 16; z++) {
                 mpos.setPos(worldX + x, 0, worldZ + z);
 
-                float river = -TerrainBase.getRiverDistanceStrength(mpos, rtgWorld);
+                float river = landscape.river[x * 16 + z];
                 int depth = -1;
                 biomes[x * 16 + z].rReplace(primer, mpos, x, z, depth, rtgWorld, noise, river, base);
 
@@ -432,7 +451,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
             // possibly reduced chance to generate anywhere, including on surface
             if (surfacechance > 0 && nextchance % surfacechance == 0) {
                 if (TerrainGen.populate(this, world, rand, chunkX, chunkZ, hasVillage, PopulateChunkEvent.Populate.EventType.LAKE)) {
-                    (new WorldGenPond(Blocks.WATER.getDefaultState())).generate(world, rand, pos.up(rand.nextInt(256)));
+                    (new WorldGenPond(Blocks.WATER.getDefaultState())).generate(world, rand, pos.up(rand.nextInt(SkyRailwaySupport.buildHeight())));
                 }
             }
             // normal chance to generate underground
@@ -453,7 +472,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
             // possibly reduced chance to generate anywhere, including on surface
             if (surfacechance > 0 && nextchance % surfacechance == 0) {
                 if (TerrainGen.populate(this, world, rand, chunkX, chunkZ, hasVillage, PopulateChunkEvent.Populate.EventType.LAVA)) {
-                    (new WorldGenPond(Blocks.LAVA.getDefaultState())).generate(world, rand, pos.up(rand.nextInt(256)));
+                    (new WorldGenPond(Blocks.LAVA.getDefaultState())).generate(world, rand, pos.up(rand.nextInt(SkyRailwaySupport.buildHeight())));
                 }
             }
             // normal chance to generate underground

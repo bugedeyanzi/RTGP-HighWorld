@@ -200,19 +200,24 @@ public final class RoadNetwork {
      * 所以有一部分支线会通向「只剩地基的荒地」——按古道遗迹理解即可。
      */
     public static List<RoadEdge> spursNear(final long seed, final int chunkX, final int chunkZ,
-                                           final BiomeProvider provider) {
+                                           final BiomeProvider provider, final int villageSpacing) {
 
         final List<RoadEdge> out = new ArrayList<>();
         if (provider == null) {
             return out;
         }
 
-        final int cellX = Math.floorDiv(chunkX, VILLAGE_SPACING);
-        final int cellZ = Math.floorDiv(chunkZ, VILLAGE_SPACING);
+        final int spacingChunks = Math.max(1, villageSpacing);
+        final int cellX = Math.floorDiv(chunkX, spacingChunks);
+        final int cellZ = Math.floorDiv(chunkZ, spacingChunks);
 
-        for (int di = -1; di <= 1; di++) {
-            for (int dj = -1; dj <= 1; dj++) {
-                final RoadEdge edge = spurFor(seed, cellX + di, cellZ + dj, provider);
+        // 按 roadSpurMaxLength 推导要扫几圈；固定 ±1 在 villageDistance 小 / 支线长时会漏。
+        final int reach = Math.max(1,
+            (int) Math.ceil(RoadConfig.spurMaxLength() / (spacingChunks * 16.0D)));
+
+        for (int di = -reach; di <= reach; di++) {
+            for (int dj = -reach; dj <= reach; dj++) {
+                final RoadEdge edge = spurFor(seed, cellX + di, cellZ + dj, provider, spacingChunks);
                 if (edge != null) {
                     out.add(edge);
                 }
@@ -222,13 +227,13 @@ public final class RoadNetwork {
     }
 
     private static RoadEdge spurFor(final long seed, final int cellX, final int cellZ,
-                                    final BiomeProvider provider) {
+                                    final BiomeProvider provider, final int villageSpacing) {
 
         final Random villageRandom = new Random(
             cellX * 341873128712L + cellZ * 132897987541L + seed + VILLAGE_SALT);
 
-        final int candChunkX = cellX * VILLAGE_SPACING + villageRandom.nextInt(VILLAGE_SPACING - 8);
-        final int candChunkZ = cellZ * VILLAGE_SPACING + villageRandom.nextInt(VILLAGE_SPACING - 8);
+        final int candChunkX = cellX * villageSpacing + villageRandom.nextInt(villageSpacing - 8);
+        final int candChunkZ = cellZ * villageSpacing + villageRandom.nextInt(villageSpacing - 8);
 
         final int villageX = candChunkX * 16 + 8;
         final int villageZ = candChunkZ * 16 + 8;

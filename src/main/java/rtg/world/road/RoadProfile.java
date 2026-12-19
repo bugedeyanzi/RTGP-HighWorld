@@ -66,7 +66,8 @@ public final class RoadProfile {
     private static float[] compute(final RoadEdge edge, final World world,
                                    final ChunkGeneratorRTG generator) {
 
-        int samples = (int) Math.ceil(edge.length());
+        // +1：相邻采样点距离 ≤ 1 格，取整后不会跳过整列（roadWidth=1 也不会断路）。
+        int samples = (int) Math.ceil(edge.length()) + 1;
         if (samples < 8) {
             samples = 8;
         }

@@ -52,10 +52,6 @@ public final class RoadBuilder {
             final int x = (int) Math.round(point[0]);
             final int z = (int) Math.round(point[1]);
 
-            if ((x >> 4) != chunkX || (z >> 4) != chunkZ) {
-                continue;
-            }
-
             int y = Math.round(profile[i]);
             if (y < 3) {
                 y = 3;
@@ -67,20 +63,55 @@ public final class RoadBuilder {
             final boolean slab = i > 0 && Math.round(profile[i - 1]) != y;
             final boolean pillar = (i & 3) == 0;
 
-            for (int dx = -half; dx <= half; dx++) {
-                for (int dz = -half; dz <= half; dz++) {
-
-                    if (dx * dx + dz * dz > half * half + half) {
-                        continue;
-                    }
-                    final int bx = x + dx;
-                    final int bz = z + dz;
-                    if ((bx >> 4) != chunkX || (bz >> 4) != chunkZ) {
-                        continue;
-                    }
-                    buildColumn(world, generator, bx, bz, y,
-                        slab && dx == 0 && dz == 0, pillar, half, dx, dz, structureBoxes);
+            if (i > 0) {
+                // 贝塞尔采样在端点附近的步长会超过 1 格（roadWidth=1 时取整跳列）。
+                // 在上一采样点和当前点之间用整数直线补点，保证中心线连续。
+                final double[] prevPoint = edge.pointAt((i - 1) / (double) (samples - 1));
+                final int px = (int) Math.round(prevPoint[0]);
+                final int pz = (int) Math.round(prevPoint[1]);
+                int py = Math.round(profile[i - 1]);
+                if (py < 3) {
+                    py = 3;
                 }
+                if (py > maxY - 4) {
+                    py = maxY - 4;
+                }
+                final int steps = Math.max(Math.abs(x - px), Math.abs(z - pz));
+                for (int k = 1; k < steps; k++) {
+                    final int ix = px + (int) Math.round((x - px) * (k / (double) steps));
+                    final int iz = pz + (int) Math.round((z - pz) * (k / (double) steps));
+                    final int iy = py + (int) Math.round((y - py) * (k / (double) steps));
+                    buildAround(world, generator, ix, iz, iy, false, false, half, chunkX, chunkZ, structureBoxes);
+                }
+            }
+
+            buildAround(world, generator, x, z, y, slab, pillar, half, chunkX, chunkZ, structureBoxes);
+        }
+    }
+
+    /** 以 (x, z) 为中心铺一格路面（半径 half 的圆形范围，只写本区块）。 */
+    private static void buildAround(final World world, final ChunkGeneratorRTG generator,
+                                    final int x, final int z, final int y,
+                                    final boolean slab, final boolean pillar,
+                                    final int half, final int chunkX, final int chunkZ,
+                                    final List<StructureBoundingBox> structureBoxes) {
+
+        if ((x >> 4) != chunkX || (z >> 4) != chunkZ) {
+            return;
+        }
+        for (int dx = -half; dx <= half; dx++) {
+            for (int dz = -half; dz <= half; dz++) {
+
+                if (dx * dx + dz * dz > half * half + half) {
+                    continue;
+                }
+                final int bx = x + dx;
+                final int bz = z + dz;
+                if ((bx >> 4) != chunkX || (bz >> 4) != chunkZ) {
+                    continue;
+                }
+                buildColumn(world, generator, bx, bz, y,
+                    slab && dx == 0 && dz == 0, pillar, half, dx, dz, structureBoxes);
             }
         }
     }
@@ -96,15 +127,13 @@ public final class RoadBuilder {
             return;
         }
 
-        // 落在结构包围盒里（村庄、神殿、府邸、纪念碑、矿井、要塞）的列：跳过，不碰。
-        if (insideStructure(structureBoxes, x, z)) {
-            return;
-        }
-
         int ground = Math.round(RoadTerrain.heightAt(world, generator, x, z));
-        // 湖泊等后置修改：数学高度处不是实心 → 用实际往下找到的地表。
+        // 湖泊等后置修改：数学高度处不是实心 → 用实际往下找到的地表；找不到就跳过这一列。
         if (!isSolidGround(world, x, ground, z)) {
             ground = groundBelow(world, x, ground, z);
+            if (ground < 0) {
+                return;
+            }
         }
         final int terrain = Math.max(ground, SEA_FLOOR);
         final int depth = terrain - y;
@@ -122,6 +151,11 @@ public final class RoadBuilder {
             clearTop = Math.min(y + 3, maxY);   // 隧道：挖 3 格高，留出岩层顶
         } else {
             clearTop = Math.min(terrain, maxY); // 露天：一直清到地面
+        }
+
+        // 结构包围盒带 Y 范围：只有垂直方向也真有交集才跳过（别把地下矿井上空的地面路挖断）。
+        if (insideStructure(structureBoxes, x, z, y, Math.max(y, clearTop))) {
+            return;
         }
 
         for (int yy = y + 1; yy <= clearTop; yy++) {
@@ -181,14 +215,16 @@ public final class RoadBuilder {
         return state.getBlock().isAir(state, world, pos) || state.getMaterial().isLiquid();
     }
 
-    /** (x, z) 这一列在不在某个结构包围盒的 XZ 范围里。 */
-    private static boolean insideStructure(final List<StructureBoundingBox> boxes, final int x, final int z) {
+    /** (x, z) 这一列在不在某个结构包围盒的 XZ 范围里，并且 Y 区间 [lowY, highY] 与盒子有交集。 */
+    private static boolean insideStructure(final List<StructureBoundingBox> boxes, final int x, final int z,
+                                           final int lowY, final int highY) {
         if (boxes == null) {
             return false;
         }
         for (int i = 0; i < boxes.size(); i++) {
             final StructureBoundingBox b = boxes.get(i);
-            if (b != null && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) {
+            if (b != null && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ
+                && highY >= b.minY && lowY <= b.maxY) {
                 return true;
             }
         }
@@ -199,14 +235,14 @@ public final class RoadBuilder {
         return world.getBlockState(new BlockPos(x, y, z)).getMaterial().isSolid();
     }
 
-    /** 从 startY 往下找最近的实际地表（最多 48 格）。找不到就返回原值。 */
+    /** 从 startY 往下找最近的实际地表（最多 48 格，两端都含）。找不到返回 -1。 */
     private static int groundBelow(final World world, final int x, final int startY, final int z) {
         final int lowest = Math.max(1, startY - 48);
-        for (int yy = startY; yy > lowest; yy--) {
-            if (world.getBlockState(new BlockPos(x, yy, z)).getMaterial().isSolid()) {
+        for (int yy = startY; yy >= lowest; yy--) {
+            if (isSolidGround(world, x, yy, z)) {
                 return yy;
             }
         }
-        return startY;
+        return -1;
     }
 }

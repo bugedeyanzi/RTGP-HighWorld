@@ -122,42 +122,72 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         return this.mapFeaturesEnabled;
     }
 
+    /** 反射出来的 Map 字段缓存：每个生成器类只找一次。 */
+    private static final Map<Class<?>, List<Field>> STRUCTURE_MAP_FIELDS = new HashMap<>();
+
     /**
-     * 已生成结构的包围盒（村庄、神殿、府邸、纪念碑、矿井、要塞）。
+     * 已生成结构的包围盒（村庄、神殿、府邸、纪念碑、矿井、要塞）——
+     * 只返回与区块 (chunkX, chunkZ) 外扩 margin 格范围相交的。
      * 读 MapGenStructure 的 structureMap（反射），失败就返回空表。
      */
-    public List<StructureBoundingBox> getStructureBoxes() {
+    public List<StructureBoundingBox> getStructureBoxes(final int chunkX, final int chunkZ, final int margin) {
 
         final List<StructureBoundingBox> out = new ArrayList<>();
-        addStructureBoxes(this.villageGenerator, out);
-        addStructureBoxes(this.strongholdGenerator, out);
-        addStructureBoxes(this.scatteredFeatureGenerator, out);
-        addStructureBoxes(this.oceanMonumentGenerator, out);
-        addStructureBoxes(this.woodlandMansionGenerator, out);
-        addStructureBoxes(this.mineshaftGenerator, out);
+        final int minX = chunkX * 16 - margin;
+        final int maxX = chunkX * 16 + 15 + margin;
+        final int minZ = chunkZ * 16 - margin;
+        final int maxZ = chunkZ * 16 + 15 + margin;
+        addStructureBoxes(this.villageGenerator, out, minX, maxX, minZ, maxZ);
+        addStructureBoxes(this.strongholdGenerator, out, minX, maxX, minZ, maxZ);
+        addStructureBoxes(this.scatteredFeatureGenerator, out, minX, maxX, minZ, maxZ);
+        addStructureBoxes(this.oceanMonumentGenerator, out, minX, maxX, minZ, maxZ);
+        addStructureBoxes(this.woodlandMansionGenerator, out, minX, maxX, minZ, maxZ);
+        addStructureBoxes(this.mineshaftGenerator, out, minX, maxX, minZ, maxZ);
         return out;
     }
 
-    private static void addStructureBoxes(final Object generator, final List<StructureBoundingBox> out) {
+    private static List<Field> structureMapFields(final Class<?> clazz) {
 
-        if (generator == null) {
-            return;
+        final List<Field> cached = STRUCTURE_MAP_FIELDS.get(clazz);
+        if (cached != null) {
+            return cached;
         }
-        for (Class<?> type = generator.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+        final List<Field> fields = new ArrayList<>();
+        for (Class<?> type = clazz; type != null && type != Object.class; type = type.getSuperclass()) {
             for (final Field field : type.getDeclaredFields()) {
                 if (!Map.class.isAssignableFrom(field.getType())) {
                     continue;
                 }
                 try {
                     field.setAccessible(true);
-                    final Object value = field.get(generator);
+                    fields.add(field);
+                } catch (final Throwable ignored) {
+                }
+            }
+        }
+        STRUCTURE_MAP_FIELDS.put(clazz, fields);
+        return fields;
+    }
+
+    private static void addStructureBoxes(final Object generator, final List<StructureBoundingBox> out,
+                                          final int minX, final int maxX, final int minZ, final int maxZ) {
+
+        if (generator == null) {
+            return;
+        }
+        try {
+            final List<Field> fields = structureMapFields(generator.getClass());
+            for (int i = 0; i < fields.size(); i++) {
+                try {
+                    final Object value = fields.get(i).get(generator);
                     if (!(value instanceof Map)) {
                         continue;
                     }
                     for (final Object entry : ((Map<?, ?>) value).values()) {
                         if (entry instanceof StructureStart) {
                             final StructureBoundingBox box = ((StructureStart) entry).getBoundingBox();
-                            if (box != null) {
+                            if (box != null && box.maxX >= minX && box.minX <= maxX
+                                && box.maxZ >= minZ && box.minZ <= maxZ) {
                                 out.add(box);
                             }
                         }
@@ -165,6 +195,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
                 } catch (final Throwable ignored) {
                 }
             }
+        } catch (final Throwable ignored) {
         }
     }
 

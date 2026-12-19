@@ -207,13 +207,14 @@ public final class RoadNetwork {
             return out;
         }
 
-        final int spacingChunks = Math.max(1, villageSpacing);
+        final int spacingChunks = Math.max(8, villageSpacing);
         final int cellX = Math.floorDiv(chunkX, spacingChunks);
         final int cellZ = Math.floorDiv(chunkZ, spacingChunks);
 
-        // 按 roadSpurMaxLength 推导要扫几圈；固定 ±1 在 villageDistance 小 / 支线长时会漏。
+        // 按 roadSpurMaxLength 推导要扫几圈；支线是贝塞尔，控制点还会横向鼓出 0.4×meander×len，一并算上。
+        final double reachLen = RoadConfig.spurMaxLength() * (1.0D + 0.4D * RoadConfig.meander());
         final int reach = Math.max(1,
-            (int) Math.ceil(RoadConfig.spurMaxLength() / (spacingChunks * 16.0D)));
+            (int) Math.ceil(reachLen / (spacingChunks * 16.0D)));
 
         for (int di = -reach; di <= reach; di++) {
             for (int dj = -reach; dj <= reach; dj++) {
@@ -232,15 +233,12 @@ public final class RoadNetwork {
         final Random villageRandom = new Random(
             cellX * 341873128712L + cellZ * 132897987541L + seed + VILLAGE_SALT);
 
-        final int candChunkX = cellX * villageSpacing + villageRandom.nextInt(villageSpacing - 8);
-        final int candChunkZ = cellZ * villageSpacing + villageRandom.nextInt(villageSpacing - 8);
+        final int span = Math.max(1, villageSpacing - 8);
+        final int candChunkX = cellX * villageSpacing + villageRandom.nextInt(span);
+        final int candChunkZ = cellZ * villageSpacing + villageRandom.nextInt(span);
 
         final int villageX = candChunkX * 16 + 8;
         final int villageZ = candChunkZ * 16 + 8;
-
-        if (!provider.areBiomesViable(villageX, villageZ, 0, MapGenVillage.VILLAGE_SPAWN_BIOMES)) {
-            return null;
-        }
 
         final double spacing = RoadConfig.spacing();
         final int ci = (int) Math.floor(villageX / spacing);
@@ -268,6 +266,11 @@ public final class RoadNetwork {
 
         final Random pick = new Random(mix(seed, cellX, cellZ) ^ 0x5DEECE66DL);
         if (pick.nextDouble() > 0.75D) {
+            return null;
+        }
+
+        // 群系检查比较贵，放到距离 / 长度 / 概率都通过之后再做。
+        if (!provider.areBiomesViable(villageX, villageZ, 0, MapGenVillage.VILLAGE_SPAWN_BIOMES)) {
             return null;
         }
 

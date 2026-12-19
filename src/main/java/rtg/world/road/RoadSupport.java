@@ -3,6 +3,7 @@ package rtg.world.road;
 import java.util.List;
 
 import net.minecraft.world.World;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 import rtg.api.util.Logger;
 import rtg.world.biome.BiomeProviderRTG;
@@ -40,23 +41,20 @@ public final class RoadSupport {
     }
 
     public static void buildChunk(final World world, final ChunkGeneratorRTG generator,
-                                  final int chunkX, final int chunkZ, final boolean hasVillage) {
+                                  final int chunkX, final int chunkZ) {
 
         if (!isEnabled(world)) {
             return;
         }
 
-        // 这一块有村庄：整块跳过，别把村庄的房屋 / 农田挖掉。
-        if (hasVillage) {
-            return;
-        }
-
         final long seed = world.getSeed();
+        // 已生成结构的包围盒：路碰到哪一列就跳过那一列（不再整块区块跳过）。
+        final List<StructureBoundingBox> structureBoxes = generator.getStructureBoxes();
 
         try {
             final List<RoadEdge> edges = RoadNetwork.edgesNear(seed, chunkX, chunkZ);
             for (int i = 0; i < edges.size(); i++) {
-                RoadBuilder.build(world, generator, edges.get(i), chunkX, chunkZ);
+                RoadBuilder.build(world, generator, edges.get(i), chunkX, chunkZ, structureBoxes);
             }
 
             if (RoadConfig.villageSpurs()
@@ -65,7 +63,7 @@ public final class RoadSupport {
                 final List<RoadEdge> spurs = RoadNetwork.spursNear(seed, chunkX, chunkZ,
                     world.getBiomeProvider(), generator.getChunkGenSettings().villageDistance);
                 for (int i = 0; i < spurs.size(); i++) {
-                    RoadBuilder.build(world, generator, spurs.get(i), chunkX, chunkZ);
+                    RoadBuilder.build(world, generator, spurs.get(i), chunkX, chunkZ, structureBoxes);
                 }
             }
         } catch (final Throwable t) {

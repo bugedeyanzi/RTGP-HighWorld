@@ -1,9 +1,12 @@
 package rtg.world.road;
 
+import java.util.List;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 import rtg.world.gen.ChunkGeneratorRTG;
 import rtg.world.gen.SkyRailwaySupport;
@@ -27,7 +30,8 @@ public final class RoadBuilder {
     }
 
     public static void build(final World world, final ChunkGeneratorRTG generator,
-                             final RoadEdge edge, final int chunkX, final int chunkZ) {
+                             final RoadEdge edge, final int chunkX, final int chunkZ,
+                             final List<StructureBoundingBox> structureBoxes) {
 
         if (!edge.intersectsChunk(chunkX, chunkZ)) {
             return;
@@ -75,7 +79,7 @@ public final class RoadBuilder {
                         continue;
                     }
                     buildColumn(world, generator, bx, bz, y,
-                        slab && dx == 0 && dz == 0, pillar, half, dx, dz);
+                        slab && dx == 0 && dz == 0, pillar, half, dx, dz, structureBoxes);
                 }
             }
         }
@@ -84,14 +88,24 @@ public final class RoadBuilder {
     private static void buildColumn(final World world, final ChunkGeneratorRTG generator,
                                     final int x, final int z, final int y,
                                     final boolean slab, final boolean pillar,
-                                    final int half, final int dx, final int dz) {
+                                    final int half, final int dx, final int dz,
+                                    final List<StructureBoundingBox> structureBoxes) {
 
         final int maxY = SkyRailwaySupport.buildHeight() - 1;
         if (y < 3 || y > maxY - 4) {
             return;
         }
 
-        final int ground = Math.round(RoadTerrain.heightAt(world, generator, x, z));
+        // 落在结构包围盒里（村庄、神殿、府邸、纪念碑、矿井、要塞）的列：跳过，不碰。
+        if (insideStructure(structureBoxes, x, z)) {
+            return;
+        }
+
+        int ground = Math.round(RoadTerrain.heightAt(world, generator, x, z));
+        // 湖泊等后置修改：数学高度处不是实心 → 用实际往下找到的地表。
+        if (!isSolidGround(world, x, ground, z)) {
+            ground = groundBelow(world, x, ground, z);
+        }
         final int terrain = Math.max(ground, SEA_FLOOR);
         final int depth = terrain - y;
         final int rise = y - terrain;
@@ -141,14 +155,14 @@ public final class RoadBuilder {
         } else if (rise > 0) {
             for (int yy = y - 1; yy > terrain; yy--) {
                 final BlockPos pos = new BlockPos(x, yy, z);
-                if (world.isAirBlock(pos)) {
+                if (isAirOrLiquid(world, pos)) {
                     world.setBlockState(pos, foundation, 2);
                 }
             }
         } else {
             for (int yy = y - 1; yy >= y - 2 && yy > 0; yy--) {
                 final BlockPos pos = new BlockPos(x, yy, z);
-                if (world.isAirBlock(pos)) {
+                if (isAirOrLiquid(world, pos)) {
                     world.setBlockState(pos, foundation, 2);
                 }
             }
@@ -165,5 +179,34 @@ public final class RoadBuilder {
     private static boolean isAirOrLiquid(final World world, final BlockPos pos) {
         final IBlockState state = world.getBlockState(pos);
         return state.getBlock().isAir(state, world, pos) || state.getMaterial().isLiquid();
+    }
+
+    /** (x, z) 这一列在不在某个结构包围盒的 XZ 范围里。 */
+    private static boolean insideStructure(final List<StructureBoundingBox> boxes, final int x, final int z) {
+        if (boxes == null) {
+            return false;
+        }
+        for (int i = 0; i < boxes.size(); i++) {
+            final StructureBoundingBox b = boxes.get(i);
+            if (b != null && x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSolidGround(final World world, final int x, final int y, final int z) {
+        return world.getBlockState(new BlockPos(x, y, z)).getMaterial().isSolid();
+    }
+
+    /** 从 startY 往下找最近的实际地表（最多 48 格）。找不到就返回原值。 */
+    private static int groundBelow(final World world, final int x, final int startY, final int z) {
+        final int lowest = Math.max(1, startY - 48);
+        for (int yy = startY; yy > lowest; yy--) {
+            if (world.getBlockState(new BlockPos(x, yy, z)).getMaterial().isSolid()) {
+                return yy;
+            }
+        }
+        return startY;
     }
 }

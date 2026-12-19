@@ -46,6 +46,8 @@ import rtg.world.road.RoadSupport;
 
 import javax.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -118,6 +120,52 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
     /** 世界是否启用了「生成结构」。 */
     public boolean isMapFeaturesEnabled() {
         return this.mapFeaturesEnabled;
+    }
+
+    /**
+     * 已生成结构的包围盒（村庄、神殿、府邸、纪念碑、矿井、要塞）。
+     * 读 MapGenStructure 的 structureMap（反射），失败就返回空表。
+     */
+    public List<StructureBoundingBox> getStructureBoxes() {
+
+        final List<StructureBoundingBox> out = new ArrayList<>();
+        addStructureBoxes(this.villageGenerator, out);
+        addStructureBoxes(this.strongholdGenerator, out);
+        addStructureBoxes(this.scatteredFeatureGenerator, out);
+        addStructureBoxes(this.oceanMonumentGenerator, out);
+        addStructureBoxes(this.woodlandMansionGenerator, out);
+        addStructureBoxes(this.mineshaftGenerator, out);
+        return out;
+    }
+
+    private static void addStructureBoxes(final Object generator, final List<StructureBoundingBox> out) {
+
+        if (generator == null) {
+            return;
+        }
+        for (Class<?> type = generator.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (final Field field : type.getDeclaredFields()) {
+                if (!Map.class.isAssignableFrom(field.getType())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    final Object value = field.get(generator);
+                    if (!(value instanceof Map)) {
+                        continue;
+                    }
+                    for (final Object entry : ((Map<?, ?>) value).values()) {
+                        if (entry instanceof StructureStart) {
+                            final StructureBoundingBox box = ((StructureStart) entry).getBoundingBox();
+                            if (box != null) {
+                                out.add(box);
+                            }
+                        }
+                    }
+                } catch (final Throwable ignored) {
+                }
+            }
+        }
     }
 
     @Override
@@ -388,7 +436,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         // Roads: 在湖泊之后、装饰之前铺路。
         // 装饰基本都要求草/土方块，路面是砂砾/石砖，天然长不上去。
         if (RoadSupport.isEnabled(this.world)) {
-            RoadSupport.buildChunk(this.world, this, chunkX, chunkZ, hasVillage);
+            RoadSupport.buildChunk(this.world, this, chunkX, chunkZ);
         }
 
         if (settings.useDungeons) {

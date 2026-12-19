@@ -110,6 +110,16 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         Logger.debug("FINISHED instantiating CPRTG.");
     }
 
+    /** 供道路逻辑读取世界设置（村庄间距等）。 */
+    public RTGChunkGenSettings getChunkGenSettings() {
+        return this.settings;
+    }
+
+    /** 世界是否启用了「生成结构」。 */
+    public boolean isMapFeaturesEnabled() {
+        return this.mapFeaturesEnabled;
+    }
+
     @Override
     public Chunk generateChunk(final int cx, final int cz) {
 
@@ -378,7 +388,7 @@ public class ChunkGeneratorRTG implements IChunkGenerator {
         // Roads: 在湖泊之后、装饰之前铺路。
         // 装饰基本都要求草/土方块，路面是砂砾/石砖，天然长不上去。
         if (RoadSupport.isEnabled(this.world)) {
-            RoadSupport.buildChunk(this.world, this, chunkX, chunkZ);
+            RoadSupport.buildChunk(this.world, this, chunkX, chunkZ, hasVillage);
         }
 
         if (settings.useDungeons) {

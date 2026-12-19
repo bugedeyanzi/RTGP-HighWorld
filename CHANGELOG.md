@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.3 —— 按代码审查报告修一轮
+
+来源：`RTGP-SkyRailway-代码审查.md`（7 条，静态审查）。
+
+- **#1 桥面没有支撑**（RoadBuilder）：
+  - 桥（`rise > maxFill` 或跨水）每一列桥面下都补一层 `foundation` 托底 —— 砂砾路面不会再掉；
+  - 桥墩能穿过水，一直落到实际地面 / 海床（以前只判 `isAirBlock`、停在 SEA_FLOOR=62）；
+  - `ground < SEA_FLOOR` 的海面列也走桥的逻辑（以前 `rise=1` 时一段支撑都没有）。
+- **#2 道路与结构 / 村庄**（部分）：
+  - `ChunkGeneratorRTG.populate` 把 `hasVillage` 传给 `RoadSupport.buildChunk`，有村庄的区块整块不铺路；
+  - 未修：湖泊改写的列、除村庄外的其它结构（仍按数学高度铺）。
+- **#3 道路缓存过期**（RoadProfile / RoadTerrain）：
+  - `RTGConfig.sync()` 里清两处缓存；`RTGWorld.onWorldLoad` / `onWorldUnload` 也清。
+- **#4 村庄支线设置**（RoadNetwork）：
+  - 不再写死 `VILLAGE_SPACING=48`，改用 `settings.villageDistance`；
+  - 扫描范围按 `roadSpurMaxLength / (villageDistance × 16)` 推导（不再固定 ±1）；
+  - `useVillages=false` / 未开结构生成时不铺支线。
+- **#5 藤蔓上限**（DecoLeafVines）：`while (start.getY() < 200)` → `scaleY(200)`，300 格以上的树叶也能长藤蔓。
+- **#6 扩展段填充层**（部分，SkyRailwaySupport.fillExtended）：`h-3..h-1` 不再用 `y >= 256` 截断，`h = 256..258` 的列也有完整 3 层填充；表层材质仍未走 RTG surface 逻辑。
+- **#7 roadWidth=1 断点**（RoadProfile）：采样数 `ceil(L) + 1`，相邻采样 ≤ 1 格，取整后不会跳过整列。
+- 版本号 9.1.0-0.3.2 → 9.1.0-0.3.3
+
 ## 0.3.2 —— 给自动订阅的两处补上闸门
 
 - 两个带 `@Mod.EventBusSubscriber` 的类漏了 `LoaderGate` 闸门（FML 会自动订阅它们，不看 `initPre` 有没有返回）：

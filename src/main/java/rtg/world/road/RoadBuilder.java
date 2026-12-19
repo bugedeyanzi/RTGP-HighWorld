@@ -95,6 +95,8 @@ public final class RoadBuilder {
         final int terrain = Math.max(ground, SEA_FLOOR);
         final int depth = terrain - y;
         final int rise = y - terrain;
+        // 实际地面比海平面低（海底）：这一列算「水上」，要走桥的逻辑。
+        final boolean overWater = ground < terrain;
 
         // 太深的地方直接放弃，避免挖出「地心隧道」，路在这里断开。
         if (depth > RoadConfig.maxTunnel()) {
@@ -121,11 +123,17 @@ public final class RoadBuilder {
 
         final IBlockState foundation = RoadMaterials.foundation(world, x, z, y, ground);
 
-        if (rise > RoadConfig.maxFill()) {
+        if (rise > RoadConfig.maxFill() || overWater) {
+            // 桥：桥面下面先铺一层托底 —— 路面可能是砂砾（重力方块），下面必须有实心块。
+            final BlockPos soffit = new BlockPos(x, y - 1, z);
+            if (isAirOrLiquid(world, soffit)) {
+                world.setBlockState(soffit, foundation, 2);
+            }
+            // 每 4 个采样点一根桥墩；能穿过水，一直落到实际地面 / 海床。
             if (pillar) {
-                for (int yy = y - 1; yy > terrain; yy--) {
+                for (int yy = y - 2; yy > ground; yy--) {
                     final BlockPos pos = new BlockPos(x, yy, z);
-                    if (world.isAirBlock(pos)) {
+                    if (isAirOrLiquid(world, pos)) {
                         world.setBlockState(pos, foundation, 2);
                     }
                 }
@@ -151,5 +159,11 @@ public final class RoadBuilder {
             world.setBlockState(new BlockPos(x, y + 1, z),
                 Blocks.OAK_FENCE.getDefaultState(), 2);
         }
+    }
+
+    /** 空气或液体（水 / 岩浆）都能被支撑方块替换。 */
+    private static boolean isAirOrLiquid(final World world, final BlockPos pos) {
+        final IBlockState state = world.getBlockState(pos);
+        return state.getBlock().isAir(state, world, pos) || state.getMaterial().isLiquid();
     }
 }

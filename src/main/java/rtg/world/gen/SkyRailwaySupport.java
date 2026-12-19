@@ -241,11 +241,9 @@ public final class SkyRailwaySupport {
                         ExtendedChunkAPI.setBlockState(chunk, x, y, z, stone, skyLight);
                     }
 
-                    // h-3 .. h-1 是填充层
-                    for (int y = h - 3; y < h; y++) {
-                        if (y >= VANILLA_MAX_Y) {
-                            ExtendedChunkAPI.setBlockState(chunk, x, y, z, filler, skyLight);
-                        }
+                    // h-3 .. h-1 是填充层（h 刚过 256 时会落到 253~255，一起补上）
+                    for (int y = Math.max(0, h - 3); y < h; y++) {
+                        ExtendedChunkAPI.setBlockState(chunk, x, y, z, filler, skyLight);
                     }
 
                     // h 是表层

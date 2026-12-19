@@ -40,9 +40,14 @@ public final class RoadSupport {
     }
 
     public static void buildChunk(final World world, final ChunkGeneratorRTG generator,
-                                  final int chunkX, final int chunkZ) {
+                                  final int chunkX, final int chunkZ, final boolean hasVillage) {
 
         if (!isEnabled(world)) {
+            return;
+        }
+
+        // 这一块有村庄：整块跳过，别把村庄的房屋 / 农田挖掉。
+        if (hasVillage) {
             return;
         }
 
@@ -54,9 +59,11 @@ public final class RoadSupport {
                 RoadBuilder.build(world, generator, edges.get(i), chunkX, chunkZ);
             }
 
-            if (RoadConfig.villageSpurs()) {
+            if (RoadConfig.villageSpurs()
+                && generator.isMapFeaturesEnabled()
+                && generator.getChunkGenSettings().useVillages) {
                 final List<RoadEdge> spurs = RoadNetwork.spursNear(seed, chunkX, chunkZ,
-                    world.getBiomeProvider());
+                    world.getBiomeProvider(), generator.getChunkGenSettings().villageDistance);
                 for (int i = 0; i < spurs.size(); i++) {
                     RoadBuilder.build(world, generator, spurs.get(i), chunkX, chunkZ);
                 }

@@ -24,6 +24,8 @@ import rtg.api.util.BlockUtil;
 import rtg.api.util.Logger;
 import rtg.api.world.deco.DecoTree;
 import rtg.compat.LoaderGate;
+import rtg.world.road.RoadProfile;
+import rtg.world.road.RoadTerrain;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
@@ -113,6 +115,10 @@ public class RTGConfig {
 
         // Sets the shadow blocks during init. After they are set they can not be changed until the game is restarted.
         RTGAPI.setShadowBlocks(shadowStoneBlock(), shadowDesertBlock());
+
+        // 道路参数是运行时生效的：清掉剖面 / 地形缓存，避免换了配置还复用旧结果。
+        RoadProfile.clear();
+        RoadTerrain.clear();
     }
 
     @SuppressWarnings("ConstantConditions")
